@@ -346,3 +346,38 @@ test("email-first registration requires mailbox verification before password set
   t.mock.timers.tick(31 * 60_000);
   assert.equal((await call("registration/verify", { token: expired })).status, 400);
 });
+
+test("verified address changes invalidate old reset links without affecting other accounts", async () => {
+  const { call, messages, signUp, signIn, read } = fixture("optional");
+  const newEmail = "updated@example.org";
+  const otherEmail = "other@example.org";
+  await signUp();
+  await signUp(otherEmail);
+  const cookie = await signIn();
+  const requestReset = (address: string) => call("request-password-reset", {
+    email: address,
+    redirectTo: "/reset-password",
+  });
+
+  assert.equal((await requestReset(email)).status, 200);
+  const previousLink = link(messages, "reset-password");
+  const previousToken = new URL(previousLink).pathname.split("/").at(-1);
+  assert.ok(previousToken);
+  assert.equal((await requestReset(otherEmail)).status, 200);
+  const otherLink = link(messages, "reset-password", otherEmail);
+  assert.equal((await call("change-email", { newEmail, callbackURL: "/verify-email" }, cookie)).status, 200);
+  assert.equal((await call(link(messages, "verify-email-change", newEmail))).status, 302);
+
+  assert.match((await call(previousLink)).headers.get("location") ?? "", /error=INVALID_TOKEN/);
+  assert.equal((await call("reset-password", { token: previousToken, newPassword })).status, 400);
+  assert.ok(new URL((await call(otherLink)).headers.get("location")!).searchParams.get("token"));
+  assert.equal((await read(cookie))?.user.email, newEmail);
+
+  assert.equal((await requestReset(newEmail)).status, 200);
+  const newLink = link(messages, "reset-password", newEmail);
+  const token = new URL((await call(newLink)).headers.get("location")!).searchParams.get("token");
+  assert.ok(token);
+  assert.equal((await call("reset-password", { token, newPassword })).status, 200);
+  assert.equal(await read(cookie), null);
+  assert.ok(await signIn(newEmail, newPassword));
+});

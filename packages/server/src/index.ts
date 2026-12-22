@@ -33,6 +33,7 @@ export function createAuth(
     throw new Error("Email-first registration requires email/password auth and a same-origin setup page.");
   }
   const redactTokens = config.redactSessionTokens ?? true;
+  const bindPasswordReset = Boolean(config.emailAndPassword && email?.passwordReset && email.changeEmail);
   const previousAddresses = new WeakMap<object, string>();
 
   async function deliver(to: string, content: AuthEmailContent) {
@@ -64,6 +65,11 @@ export function createAuth(
       resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
     },
+    verification: bindPasswordReset ? {
+      additionalFields: {
+        resetEmail: { type: "string", required: false, input: false },
+      },
+    } : undefined,
     emailVerification: email?.verification || email?.changeEmail
       ? {
           sendVerificationEmail: ({ user, url }, request) => {
@@ -81,6 +87,23 @@ export function createAuth(
     },
     databaseHooks: email?.changeEmail || registrationURL
       ? {
+          verification: bindPasswordReset ? {
+            create: {
+              before: async (verification, ctx) => {
+                if (ctx?.path !== "/request-password-reset" || !verification.identifier.startsWith("reset-password:")) return;
+                // Bind to the address originally requested, even if a change
+                // completes while Better Auth is creating the reset record.
+                return { data: { resetEmail: ctx.body.email.toLowerCase() } };
+              },
+            },
+            delete: {
+              before: async (verification, ctx) => {
+                if (ctx?.path !== "/reset-password" || !verification.identifier.startsWith("reset-password:")) return;
+                const user = await ctx.context.internalAdapter.findUserById(verification.value);
+                return Boolean(user && verification.resetEmail === user.email.toLowerCase());
+              },
+            },
+          } : undefined,
           user: {
             create: registrationURL ? {
               before: async (user, ctx) => {
@@ -117,9 +140,20 @@ export function createAuth(
                 previousAddresses.set(ctx, change.email);
                 return { data: { emailVerified: true } };
               },
-              after: async (_user, ctx) => {
+              after: async (user, ctx) => {
                 const previous = ctx && previousAddresses.get(ctx);
-                if (previous) await deliver(previous, { kind: "email-changed" });
+                if (!previous || !ctx) return;
+                if (bindPasswordReset) {
+                  await ctx.context.adapter.deleteMany({
+                    model: "verification",
+                    where: [
+                      { field: "value", value: user.id },
+                      { field: "identifier", operator: "starts_with", value: "reset-password:" },
+                      { field: "resetEmail", operator: "ne", value: user.email.toLowerCase() },
+                    ],
+                  });
+                }
+                await deliver(previous, { kind: "email-changed" });
               },
             },
           },
