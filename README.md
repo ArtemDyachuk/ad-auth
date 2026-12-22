@@ -61,4 +61,4 @@ Omit `email` to disable email-dependent features. The `notifications` flag enabl
 
 Google remains optional. Read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the consuming application and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google.
 
-The package verification script produces installable tarballs for all five private packages. See the [pinned install and integration guide](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md).
+ad-auth is available on npm under the `@ad-auth` scope. See the [pinned install and integration guide](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md).

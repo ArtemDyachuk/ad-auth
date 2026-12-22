@@ -20,13 +20,13 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` in `apps/playground/.env.local`. Restart `
 
 ## Install a pinned build
 
-The package verification script generates five versioned workspace tarballs and builds a clean consumer from them. Keep the tarballs for the same version together in a directory such as `vendor/ad-auth` and install all five together.
+Install the published packages from npm and commit the consuming app’s lockfile.
 
 ```sh
-npm install ./vendor/ad-auth/*.tgz
+npm install --save-exact @ad-auth/server@0.1.1 @ad-auth/nextjs@0.1.1 @ad-auth/react@0.1.1 @ad-auth/email@0.1.1
 ```
 
-Keep those files available to CI and commit the consuming app’s lockfile. The packages ship TypeScript source. Set `moduleResolution: "bundler"`, `allowImportingTsExtensions: true`, and `noEmit: true` in TypeScript, then copy the `transpilePackages` list from the [playground Next.js config](../apps/playground/next.config.mjs). The Next.js adapter accepts Next.js 16.2 or later within major version 16. Use a supported patch release for deployment.
+The packages ship TypeScript source. Set `moduleResolution: "bundler"`, `allowImportingTsExtensions: true`, and `noEmit: true` in TypeScript, then copy the `transpilePackages` list from the [playground Next.js config](../apps/playground/next.config.mjs). The Next.js adapter accepts Next.js 16.2 or later within major version 16. Use a supported patch release for deployment.
 
 To generate and verify the tarballs locally, run `node scripts/check-package-release.mjs` from the ad-auth root. It installs them into an isolated Next.js app and builds the app. The tarballs are placed in `dist/release`.
 
