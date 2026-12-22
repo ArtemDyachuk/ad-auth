@@ -1,7 +1,15 @@
 {
   "name": "@ad-auth/server",
   "version": "0.1.1",
-  "private": true,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArtemDyachuk/ad-auth.git",
+    "directory": "packages/server"
+  },
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
