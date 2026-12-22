@@ -9,7 +9,7 @@ const password = "original-test-password";
 const newPassword = "replacement-test-password";
 const email = "reader@example.org";
 
-function fixture(verification: "required" | "optional" = "required") {
+function fixture(verification: "required" | "optional" = "required", redactSessionTokens = false) {
   const messages: AuthEmailMessage[] = [];
   const auth = createAuth({
     appName: "Test app",
@@ -18,11 +18,13 @@ function fixture(verification: "required" | "optional" = "required") {
     emailAndPassword: true,
     passkeys: false,
     deleteAccount: true,
+    redactSessionTokens,
     email: {
       deliver: async (message) => { messages.push(message); },
       verification,
       passwordReset: true,
       changeEmail: true,
+      notifications: true,
     },
   }, memoryAdapter({ user: [], account: [], session: [], verification: [], rateLimit: [] }));
 
@@ -52,6 +54,7 @@ function fixture(verification: "required" | "optional" = "required") {
   return {
     call, messages, signUp, signIn,
     read: (cookie: string) => auth.api.getSession({ headers: new Headers({ cookie }) }),
+    list: (cookie: string) => auth.api.listSessions({ headers: new Headers({ cookie }) }),
   };
 }
 
@@ -65,6 +68,7 @@ function link(messages: AuthEmailMessage[], kind: AuthEmailMessage["kind"], to =
   const message = messages.findLast((message) => message.kind === kind && message.to === to);
   assert.ok(message);
   assert.equal(message.appName, "Test app");
+  assert.ok(message.url);
   return message.url;
 }
 
@@ -118,13 +122,16 @@ test("password recovery uses generic responses, expires links, and revokes all s
   assert.ok(token);
   assert.equal((await call("reset-password", { newPassword, token })).status, 200);
   assert.equal((await call("reset-password", { newPassword, token })).status, 400);
+  assert.deepEqual(messages.filter(({ kind }) => kind === "password-changed"), [
+    { kind: "password-changed", appName: "Test app", to: email },
+  ]);
   assert.equal(await read(first), null);
   assert.equal(await read(second), null);
   assert.equal((await call("sign-in/email", { email, password })).status, 401);
   assert.ok(await signIn(email, newPassword));
 });
 
-test("verified email changes confirm the current inbox and then verify the new inbox", async () => {
+test("email changes require new inbox verification and notify the previous address", async () => {
   const { call, messages, signUp, signIn, read } = fixture();
   await signUp();
   await call(link(messages, "verify-email"));
@@ -133,19 +140,20 @@ test("verified email changes confirm the current inbox and then verify the new i
   const body = { newEmail, callbackURL: "/verify-email?result=change" };
   assert.equal((await call("change-email", body)).status, 401);
   assert.equal((await call("change-email", body, cookie)).status, 200);
-  assert.equal(messages.at(-1)?.to, email);
-  assert.equal((await read(cookie))?.user.email, email);
-
-  assert.equal((await call(link(messages, "confirm-email-change"), undefined, cookie)).status, 302);
   assert.equal(messages.at(-1)?.to, newEmail);
   assert.equal((await read(cookie))?.user.email, email);
-  assert.equal((await call(link(messages, "verify-email", newEmail), undefined, cookie)).status, 302);
+  const changeLink = link(messages, "verify-email-change", newEmail);
+  assert.equal((await call(changeLink)).status, 302);
   assert.equal((await read(cookie))?.user.email, newEmail);
   assert.equal((await read(cookie))?.user.emailVerified, true);
+  assert.deepEqual(messages.at(-1), { kind: "email-changed", appName: "Test app", to: email });
+  const replay = await call(changeLink);
+  assert.match(replay.headers.get("location") ?? "", /error=INVALID_TOKEN/);
+  assert.equal(messages.filter(({ kind }) => kind === "email-changed").length, 1);
 });
 
 test("profile updates, password changes and deletion enforce authentication", async () => {
-  const { call, signUp, signIn, read } = fixture("optional");
+  const { call, messages, signUp, signIn, read } = fixture("optional");
   await signUp();
   const cookie = await signIn();
   const other = await signIn();
@@ -161,8 +169,10 @@ test("profile updates, password changes and deletion enforce authentication", as
   const change = { currentPassword: password, newPassword, revokeOtherSessions: true };
   assert.equal((await call("change-password", change)).status, 401);
   assert.equal((await call("change-password", { ...change, currentPassword: "wrong" }, cookie)).status, 400);
+  assert.equal(messages.some(({ kind }) => kind === "password-changed"), false);
   const changed = await call("change-password", change, cookie);
   assert.equal(changed.status, 200);
+  assert.deepEqual(messages.at(-1), { kind: "password-changed", appName: "Test app", to: email });
   const current = sessionCookie(changed);
   assert.equal(await read(other), null);
   assert.ok(await read(current));
@@ -170,10 +180,15 @@ test("profile updates, password changes and deletion enforce authentication", as
   assert.equal((await call("delete-user", { password: newPassword })).status, 401);
   assert.equal((await call("delete-user", {}, current)).status, 400);
   assert.equal((await call("delete-user", { password }, current)).status, 400);
+  const sentBeforeDeletion = messages.length;
   assert.ok(await read(current));
   assert.equal((await call("delete-user", { password: newPassword }, current)).status, 200);
+  assert.equal(messages.length, sentBeforeDeletion);
   assert.equal(await read(current), null);
   assert.equal((await call("sign-in/email", { email, password: newPassword })).status, 401);
+  await signUp();
+  assert.equal(messages.at(-1)?.kind, "verify-email");
+  assert.equal(messages.length, sentBeforeDeletion + 1);
 });
 
 test("individual session revocation is scoped to the signed-in user", async () => {
@@ -196,4 +211,112 @@ test("individual session revocation is scoped to the signed-in user", async () =
   assert.deepEqual(await revoked.json(), { status: true });
   assert.equal(await read(target), null);
   assert.ok(await read(current));
+});
+
+test("browser session responses can omit tokens while server-side revocation retains access", async () => {
+  const { call, signUp, read, list } = fixture("optional", true);
+  await signUp();
+  const signedIn = await call("sign-in/email", { email, password });
+  assert.equal(signedIn.status, 200);
+  assert.equal((await signedIn.json()).token, undefined);
+  const cookie = sessionCookie(signedIn);
+  assert.ok((await read(cookie))?.session.token);
+
+  const browserSession = await call("get-session", undefined, cookie);
+  assert.equal((await browserSession.json()).session.token, undefined);
+  const sessions = await call("list-sessions", undefined, cookie);
+  const [browser] = await sessions.json();
+  const [server] = await list(cookie);
+  assert.equal(browser.id, server.id);
+  assert.equal(browser.token, undefined);
+  assert.ok(server.token);
+
+  const changed = await call("change-password", { currentPassword: password, newPassword, revokeOtherSessions: true }, cookie);
+  assert.equal(changed.status, 200);
+  assert.equal((await changed.json()).token, undefined);
+  assert.equal(await read(cookie), null);
+  const rotated = sessionCookie(changed);
+  assert.ok(await read(rotated));
+  assert.equal((await call("sign-out", {}, rotated)).status, 200);
+  assert.equal(await read(rotated), null);
+});
+
+test("registration validates inputs before sending mail and enforces rate limits", async () => {
+  const { call, messages } = fixture();
+  for (const invalid of [{ name: " " }, { email: "invalid" }, { password: "short" }]) {
+    const response = await call("sign-up/email", { name: "Reader", email, password, ...invalid });
+    assert.ok(response.status >= 400 && response.status < 500);
+  }
+  assert.equal(messages.length, 0);
+  assert.equal((await call("sign-up/email", { name: "Reader", email, password })).status, 429);
+});
+
+test("registration hides duplicates and verifies idempotently", async () => {
+  const { call, signUp, messages, signIn, read } = fixture();
+  await signUp();
+  const duplicate = await call("sign-up/email", { name: "Other", email, password: newPassword });
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicate.headers.get("set-cookie"), null);
+  assert.equal(messages.length, 1);
+  const verification = link(messages, "verify-email");
+  assert.equal((await call("verify-email?token=invalid")).status, 401);
+  assert.equal((await call(verification)).status, 302);
+  assert.equal((await call(verification)).status, 302);
+  assert.equal((await read(await signIn()))?.user.name, "Test reader");
+  assert.equal(messages.length, 1);
+});
+
+test("stale sessions require a new sign-in for email changes and expired sessions lose access", async (t) => {
+  const { call, signUp, signIn, read, messages } = fixture("optional");
+  await signUp();
+  const cookie = await signIn();
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 16 * 60_000 });
+  const stale = await call("change-email", { newEmail: "updated@example.org" }, cookie);
+  assert.equal(stale.status, 403);
+  assert.equal((await stale.json()).code, "SESSION_NOT_FRESH");
+  assert.equal(messages.length, 1);
+  t.mock.timers.tick(8 * 86400_000);
+  assert.equal(await read(cookie), null);
+  assert.equal((await call("update-user", { name: "Expired" }, cookie)).status, 401);
+});
+
+test("email changes reject expired links and addresses claimed while verification is pending", async (t) => {
+  const { call, signUp, signIn, read, messages } = fixture("optional");
+  await signUp();
+  const cookie = await signIn();
+  const newEmail = "taken@example.org";
+  const request = () => call("change-email", { newEmail, callbackURL: "/verify-email" }, cookie);
+  assert.equal((await request()).status, 200);
+  const pending = link(messages, "verify-email-change", newEmail);
+  await signUp(newEmail);
+  const count = messages.length;
+  assert.equal((await request()).status, 200);
+  assert.equal(messages.length, count);
+  assert.match((await call(pending)).headers.get("location") ?? "", /error=INVALID_TOKEN/);
+  assert.equal((await read(cookie))?.user.email, email);
+  assert.equal((await call("change-email", { newEmail: "valid@example.org" }, cookie)).status, 200);
+  const expiring = link(messages, "verify-email-change", "valid@example.org");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 61 * 60_000 });
+  assert.match((await call(expiring)).headers.get("location") ?? "", /error=TOKEN_EXPIRED/);
+  assert.equal((await read(cookie))?.user.email, email);
+  assert.equal(messages.some(({ kind }) => kind === "email-changed"), false);
+});
+
+test("deletion invalidates all sessions and allows a new identity at the same address", async () => {
+  const { call, signUp, signIn, read, messages } = fixture("optional");
+  await signUp();
+  const first = await signIn();
+  const second = await signIn();
+  const oldId = (await read(first))?.user.id;
+  assert.ok(oldId);
+  const oldLink = link(messages, "verify-email");
+  assert.equal((await call("delete-user", { password }, first)).status, 200);
+  assert.equal(await read(second), null);
+  assert.equal((await call("update-user", { name: "Deleted" }, second)).status, 401);
+  assert.equal(messages.length, 1);
+  await signUp();
+  const replacement = await signIn();
+  assert.notEqual((await read(replacement))?.user.id, oldId);
+  assert.match((await call(oldLink)).headers.get("location") ?? "", /error=INVALID_TOKEN/);
+  assert.equal((await read(replacement))?.user.emailVerified, false);
 });

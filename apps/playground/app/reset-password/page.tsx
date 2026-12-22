@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { emailEnabled, missingAuthSettings } from "../auth";
 
+export const dynamic = "force-dynamic";
+
 export default async function ResetPassword({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -12,7 +14,7 @@ export default async function ResetPassword({ searchParams }: {
     <>
       <h1>Reset password</h1>
       {typeof token === "string" && token && !error ? (
-        <ResetPasswordForm token={token} loginURL="/" />
+        <ResetPasswordForm loginURL="/" />
       ) : (
         <p role="alert">This reset link is missing, invalid, or expired.</p>
       )}

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { emailEnabled, missingAuthSettings, requireUser } from "../../auth";
 
+export const dynamic = "force-dynamic";
+
 export default async function AccountSettings() {
   if (missingAuthSettings.length) redirect("/");
   const user = await requireUser();
@@ -25,7 +27,7 @@ export default async function AccountSettings() {
               email={user.email}
             />
           )}
-          <ChangeEmailForm callbackURL="/verify-email?result=change" emailVerified={user.emailVerified} />
+          <ChangeEmailForm callbackURL="/verify-email?result=change" />
         </section>
       )}
       <section>

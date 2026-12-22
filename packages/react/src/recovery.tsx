@@ -38,7 +38,7 @@ export function RequestAuthEmail({
   );
 }
 
-export function ResetPasswordForm({ token, loginURL }: { token: string; loginURL: string }) {
+export function ResetPasswordForm({ token, loginURL }: { token?: string; loginURL: string }) {
   const [done, setDone] = useState(false);
 
   if (done) {
@@ -53,10 +53,14 @@ export function ResetPasswordForm({ token, loginURL }: { token: string; loginURL
   return (
     <AuthForm
       label="Reset password"
-      run={(fields) => authClient.resetPassword({
-        token,
-        newPassword: String(fields.get("newPassword")),
-      })}
+      run={async (fields) => {
+        const resetToken = token ?? new URLSearchParams(window.location.search).get("token");
+        if (!resetToken) return { error: { message: "Request a new password reset link." } };
+        return authClient.resetPassword({
+          token: resetToken,
+          newPassword: String(fields.get("newPassword")),
+        });
+      }}
       onSuccess={() => {
         window.history.replaceState(null, "", window.location.pathname);
         setDone(true);

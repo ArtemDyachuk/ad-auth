@@ -29,20 +29,21 @@ export function ProfileForm({ name, image }: { name: string; image?: string | nu
   );
 }
 
-export function ChangeEmailForm({ callbackURL, emailVerified }: {
-  callbackURL: string;
-  emailVerified: boolean;
-}) {
+export function ChangeEmailForm({ callbackURL }: { callbackURL: string }) {
   return (
     <AuthForm
       label="Request email change"
-      success={emailVerified
-        ? "If the change can proceed, confirm it in your current inbox, then verify the new address."
-        : "If the change can proceed, check the new address for a verification link."}
-      run={(fields) => authClient.changeEmail({
-        newEmail: String(fields.get("email")).trim(),
-        callbackURL,
-      })}
+      success="If the change can proceed, check the new address for a verification link."
+      run={async (fields) => {
+        const result = await authClient.changeEmail({
+          newEmail: String(fields.get("email")).trim(),
+          callbackURL,
+        });
+        if (result.error?.code === "SESSION_NOT_FRESH") {
+          return { error: { message: "Sign out and sign in again before changing your email." } };
+        }
+        return result;
+      }}
     >
       <label>
         New email address

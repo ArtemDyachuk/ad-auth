@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@ad-auth/email": "0.1.0",
     "@ad-auth/nextjs": "0.1.0",
     "@ad-auth/react": "0.1.0",
     "@ad-auth/server": "0.1.0",

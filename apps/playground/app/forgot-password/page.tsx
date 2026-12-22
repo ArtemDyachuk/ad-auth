@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { emailEnabled, missingAuthSettings } from "../auth";
 
+export const dynamic = "force-dynamic";
+
 export default function ForgotPassword() {
   if (!emailEnabled || missingAuthSettings.length) redirect("/");
   return (

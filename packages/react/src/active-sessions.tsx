@@ -4,8 +4,13 @@ import type { Session } from "better-auth";
 import { Action } from "./action";
 import { authClient } from "./client";
 
-export function ActiveSessions({ currentSessionId }: { currentSessionId: string }) {
-  const [sessions, setSessions] = useState<Session[]>();
+type SessionSummary = Pick<Session, "id" | "createdAt" | "userAgent">;
+
+export function ActiveSessions({ currentSessionId, revokeSession }: {
+  currentSessionId: string;
+  revokeSession: (id: string) => Promise<{ error?: unknown }>;
+}) {
+  const [sessions, setSessions] = useState<SessionSummary[]>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -39,10 +44,7 @@ export function ActiveSessions({ currentSessionId }: { currentSessionId: string 
             {session.id !== currentSessionId && (
               <Action
                 label="Revoke session"
-                run={async () => {
-                  const result = await authClient.revokeSession({ token: session.token });
-                  return { error: result.error || result.data?.status !== true };
-                }}
+                run={() => revokeSession(session.id)}
                 onSuccess={() => {
                   setSessions((list) => list?.filter(({ id }) => id !== session.id));
                   setNotice("Session revoked.");

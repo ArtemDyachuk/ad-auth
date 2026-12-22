@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { toNextJsHandler } from "better-auth/next-js";
+import { isAPIError } from "better-auth/api";
 import type { Auth } from "@ad-auth/server";
 
 export function nextAuth(getAuth: () => Auth) {
@@ -35,5 +36,20 @@ export function nextAuth(getAuth: () => Auth) {
     };
   }
 
-  return { handlers, getSession, requireSession, requireUser, getSecurityDetails };
+  async function revokeSessionById(id: string) {
+    const request = { headers: await headers() };
+    const api = getAuth().api;
+    try {
+      const sessions = await api.listSessions(request);
+      const session = sessions.find((candidate) => candidate.id === id);
+      if (!session) return { error: true };
+      const result = await api.revokeSession({ ...request, body: { token: session.token } });
+      return { error: !result.status };
+    } catch (error) {
+      if (isAPIError(error)) return { error: true };
+      throw error;
+    }
+  }
+
+  return { handlers, getSession, requireSession, requireUser, getSecurityDetails, revokeSessionById };
 }

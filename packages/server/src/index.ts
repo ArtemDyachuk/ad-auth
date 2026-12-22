@@ -1,11 +1,17 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, freshSessionMiddleware, isAPIError } from "better-auth/api";
+import { verifyJWT } from "better-auth/crypto";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { passkey } from "@better-auth/passkey";
 import type { MongoClient } from "mongodb";
-import { validateConfig, type AuthConfig, type AuthEmailMessage } from "@ad-auth/core";
+import { validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
 export type { AuthConfig, AuthEmailDelivery, AuthEmailMessage } from "@ad-auth/core";
+export { createAuthEmailDelivery } from "./email.ts";
+
+function withoutToken(value: object) {
+  return { ...value, token: undefined };
+}
 
 export function mongoDatabase(
   client: MongoClient,
@@ -20,15 +26,14 @@ export function createAuth(
 ) {
   const { hostname, origin } = validateConfig(config);
   const { email } = config;
+  const redactTokens = config.redactSessionTokens ?? true;
+  const previousAddresses = new WeakMap<object, string>();
 
-  async function deliver(
-    kind: AuthEmailMessage["kind"],
-    { user, url }: { user: { email: string }; url: string },
-  ) {
+  async function deliver(to: string, content: AuthEmailContent) {
     if (!email) return;
     // Keep provider failures and their potentially sensitive details out of auth responses.
     const task = Promise.resolve()
-      .then(() => email.deliver({ kind, to: user.email, url, appName: config.appName }))
+      .then(() => email.deliver({ ...content, to, appName: config.appName }))
       .catch(() => console.error("Authentication email delivery failed."));
     if (email.waitUntil) email.waitUntil(task);
     else await task;
@@ -44,43 +49,114 @@ export function createAuth(
       autoSignIn: false,
       requireEmailVerification: email?.verification === "required",
       sendResetPassword: config.emailAndPassword && email?.passwordReset
-        ? (message) => deliver("reset-password", message)
+        ? ({ user, url }) => deliver(user.email, { kind: "reset-password", url })
+        : undefined,
+      onPasswordReset: email?.notifications
+        ? ({ user }) => deliver(user.email, { kind: "password-changed" })
         : undefined,
       resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
     },
     emailVerification: email?.verification || email?.changeEmail
       ? {
-          sendVerificationEmail: (message) => deliver("verify-email", message),
+          sendVerificationEmail: ({ user, url }, request) => {
+            const path = request ? new URL(request.url).pathname : "";
+            const change = path.endsWith("/change-email");
+            return deliver(user.email, { kind: change ? "verify-email-change" : "verify-email", url });
+          },
           sendOnSignUp: Boolean(email.verification),
           expiresIn: 60 * 60,
         }
       : undefined,
     user: {
-      changeEmail: email?.changeEmail
-        ? {
-            enabled: true,
-            sendChangeEmailConfirmation: (message) => deliver("confirm-email-change", message),
-          }
-        : undefined,
+      changeEmail: { enabled: email?.changeEmail ?? false },
       deleteUser: { enabled: config.deleteAccount ?? false },
     },
-    disabledPaths: config.deleteAccount ? ["/delete-user/callback"] : undefined,
-    hooks: config.deleteAccount
+    databaseHooks: email?.changeEmail
       ? {
-          before: createAuthMiddleware(async (ctx) => {
-            if (ctx.path === "/delete-user" && !ctx.body?.password) {
-              throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
-            }
-          }),
+          user: {
+            update: {
+              before: async (update, ctx) => {
+                if (ctx?.path !== "/verify-email" || !update.email) return;
+                // Better Auth has validated this link. Read the signed previous address
+                // here since the link can open on a device without a session.
+                const change = await verifyJWT<{
+                  requestType?: string;
+                  email: string;
+                  updateTo?: string;
+                }>(ctx.query.token, ctx.context.secret);
+                if (change?.requestType !== "change-email-verification" || change.updateTo !== update.email) {
+                  throw APIError.fromStatus("BAD_REQUEST", { message: "Invalid email change." });
+                }
+                // A different account may have claimed the address since the link was sent.
+                if (await ctx.context.internalAdapter.findUserByEmail(update.email)) {
+                  const callback = ctx.query.callbackURL;
+                  if (callback) {
+                    const target = new URL(callback, origin);
+                    if (target.origin === origin) {
+                      target.searchParams.set("error", "INVALID_TOKEN");
+                      throw ctx.redirect(target.href);
+                    }
+                  }
+                  throw APIError.fromStatus("BAD_REQUEST", { message: "This email change is no longer available." });
+                }
+                previousAddresses.set(ctx, change.email);
+                return { data: { emailVerified: true } };
+              },
+              after: async (_user, ctx) => {
+                const previous = ctx && previousAddresses.get(ctx);
+                if (previous) await deliver(previous, { kind: "email-changed" });
+              },
+            },
+          },
         }
       : undefined,
+    disabledPaths: config.deleteAccount ? ["/delete-user/callback"] : undefined,
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/change-email" && email?.changeEmail) {
+          await freshSessionMiddleware(ctx);
+        }
+        if (ctx.path === "/delete-user" && config.deleteAccount && !ctx.body?.password) {
+          throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
+        }
+        if (ctx.path === "/sign-up/email" || ctx.path === "/update-user") {
+          const name = ctx.body?.name;
+          if (name !== undefined && (typeof name !== "string" || !name.trim() || name.length > 128)) {
+            throw APIError.fromStatus("BAD_REQUEST", { message: "Enter a name of 1 to 128 characters." });
+          }
+        }
+      }),
+      after: email?.notifications || redactTokens
+        ? createAuthMiddleware(async (ctx) => {
+            const result = ctx.context.returned;
+            if (!result || isAPIError(result)) return;
+            const user = ctx.context.session?.user;
+            if (email?.notifications && ctx.path === "/change-password" && user) {
+              await deliver(user.email, { kind: "password-changed" });
+            }
+            if (!redactTokens || !ctx.request) return;
+
+            if (ctx.path === "/list-sessions" && Array.isArray(result)) {
+              return ctx.json(result.map(withoutToken));
+            }
+            if (typeof result !== "object") return;
+            if (["/get-session", "/passkey/verify-authentication"].includes(ctx.path)
+              && "session" in result && result.session && typeof result.session === "object") {
+              return ctx.json({ ...result, session: withoutToken(result.session) });
+            }
+            if (["/sign-in/email", "/sign-in/social", "/sign-up/email", "/change-password"].includes(ctx.path)) {
+              return ctx.json(withoutToken(result));
+            }
+          })
+        : undefined,
+    },
     socialProviders: config.google ? { google: config.google } : {},
     account: {
       encryptOAuthTokens: true,
       accountLinking: { enabled: true, disableImplicitLinking: true },
     },
-    session: { expiresIn: 7 * 86400, updateAge: 86400 },
+    session: { expiresIn: 7 * 86400, updateAge: 86400, freshAge: 15 * 60 },
     advanced: config.clientIp ? { ipAddress: config.clientIp } : undefined,
     rateLimit: {
       enabled: true,
@@ -88,11 +164,13 @@ export function createAuth(
       customRules: {
         "/request-password-reset": { window: 60, max: 5 },
         "/send-verification-email": { window: 60, max: 5 },
+        "/verify-email": { window: 60, max: 10 },
+        "/change-email": { window: 60, max: 5 },
+        "/delete-user": { window: 60, max: 5 },
+        "/change-password": { window: 60, max: 5 },
       },
     },
-    logger: process.env.NODE_ENV === "production"
-      ? { level: "error", log: () => console.error("Better Auth reported an error.") }
-      : undefined,
+    logger: { level: "error", log: () => console.error("Better Auth reported an error.") },
     plugins: config.passkeys === false
       ? []
       : [

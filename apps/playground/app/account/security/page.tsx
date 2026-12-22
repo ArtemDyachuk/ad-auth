@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { missingAuthSettings, requireUser } from "../../auth";
 
+export const dynamic = "force-dynamic";
+
 export default async function AccountSecurity() {
   if (missingAuthSettings.length) redirect("/");
   await requireUser();

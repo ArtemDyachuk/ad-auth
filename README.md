@@ -1,13 +1,14 @@
 # ad-auth
 
-Reusable Better Auth workspaces. Each consuming application owns its users, database, sessions, origin, secrets, deployment and business authorization.
+Reusable Better Auth workspaces. Each application owns its users, database, sessions, origin, credentials, deployment and business authorization.
 
 | Workspace | Responsibility |
 | --- | --- |
-| `@ad-auth/core` | Configuration and email delivery types |
-| `@ad-auth/server` | Better Auth configuration and MongoDB adapter |
-| `@ad-auth/nextjs` | Route handlers and server-side session helpers |
+| `@ad-auth/core` | Auth configuration and message types |
+| `@ad-auth/server` | Better Auth configuration, MongoDB adapter, and authentication email templates |
+| `@ad-auth/nextjs` | Next.js handlers and server-side session helpers |
 | `@ad-auth/react` | Same-origin auth client and reusable forms |
+| `@ad-auth/email` | Generic HTML and plain-text delivery through the official Resend SDK |
 | `apps/playground` | Next.js reference implementation |
 
 ## Run the playground
@@ -20,18 +21,44 @@ test -f apps/playground/.env.local || cp apps/playground/.env.example apps/playg
 openssl rand -base64 32
 ```
 
-Set `BETTER_AUTH_SECRET` to the generated value if you haven't configured it yet. Keep the file at `apps/playground/.env.local`, use a dedicated database in `MONGODB_URI`, and match `BETTER_AUTH_URL` to the browser origin. Restart the dev server after editing the file.
+Set `BETTER_AUTH_SECRET` to the generated value if you haven't configured it yet. Set `MONGODB_URI` to a dedicated database and match `BETTER_AUTH_URL` to the browser origin. Next.js reads `apps/playground/.env.local` at startup.
 
-Run `npm run dev` and open http://localhost:3000. Create an account, open its verification link from the dev terminal, and sign in. Open **Account settings** to edit your profile or request an email change, **Security settings** to change your password, and **Active sessions** to revoke other sessions. Use **Forgot password** on the sign-in page to test recovery. Set `AUTH_REQUIRE_VERIFIED_EMAIL=false` to allow sign-in before verification. See the [manual checklist](docs/INTEGRATION.md#manual-checks).
+To exercise email flows, set `RESEND_API_KEY` to your sending key, and `EMAIL_FROM` to a sender on your verified domain, such as `"My App <auth@example.org>"`. Remove any legacy `AUTH_EMAIL_ENABLED=false` override. The same setup applies locally and in production. Sign-in requires a verified address when mail is enabled unless you set `AUTH_REQUIRE_VERIFIED_EMAIL=false`. Without mail enabled, registration, sign-in, password changes, profile changes, deletion and session controls still work.
 
-Development supports standalone MongoDB and logs auth links for local use. Use a replica set or Atlas for transactions with a production build. The playground production build omits the development mail flows. Applications configure their own production delivery.
+Run `npm run dev` and open http://localhost:3000. Use an inbox you control to verify the account and test recovery. A link sent by the local server opens the local playground on the machine running it. Follow the [manual checklist](docs/INTEGRATION.md#manual-checks) for settings and session flows. Standalone MongoDB works in development. Use a replica set or Atlas for the production build.
 
-Run `npm run check` for linting, type checking, integration tests, and the production build. The integration tests use an in-memory adapter and need no credentials.
+Run `npm run check` for lint, type checking, integration tests, and the production build. Automated tests use an in-memory database and mock Resend.
 
 ## Consume the library
 
-Pass `emailAndPassword: true` to `createAuth`. Opt into `email.verification` with `"optional"` or `"required"`, and set `email.passwordReset` or `email.changeEmail` to enable those flows. Provide an `email.deliver` function that sends the package's typed message through your provider with your application's sender and branding. On a production host use a durable mail queue or configure `email.waitUntil` to keep provider latency out of public responses. Use `deleteAccount: true` to enable password-confirmed account deletion.
+Configure auth and compose the template renderer with your transport on the server.
 
-Google remains optional. A consumer can read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google. To disable passkeys, set `passkeys: false`.
+```ts
+import { createResendDelivery } from "@ad-auth/email";
+import { createAuth, createAuthEmailDelivery, mongoDatabase } from "@ad-auth/server";
 
-See [integration](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md). The workspace packages are currently private and unpublished.
+const send = createResendDelivery({ apiKey: resendApiKey, from: emailFrom });
+
+const auth = createAuth({
+  appName: "US Civics",
+  origin: appOrigin,
+  secret: authSecret,
+  emailAndPassword: true,
+  passkeys: false,
+  deleteAccount: true,
+  email: {
+    deliver: createAuthEmailDelivery(send, { accentColor: "#24558A" }),
+    verification: "required",
+    passwordReset: true,
+    changeEmail: true,
+    notifications: true,
+    waitUntil: scheduleBackgroundTask,
+  },
+}, mongoDatabase(mongoClient));
+```
+
+Omit `email` to disable email-dependent features. The `notifications` flag enables password-change notices after changes and resets. Email changes require a recent sign-in and verification at the new address. Completion sends a security notice to the previous address. Use your host’s background task function for `waitUntil`, such as Next.js `after`. Auth responses stay generic if delivery fails. Monitor Resend for delivery and bounces. The generic `EmailDelivery` function can be replaced without changing the auth templates.
+
+Google remains optional. Read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the consuming application and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google.
+
+See [integration](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md). The workspace packages are private and unpublished.

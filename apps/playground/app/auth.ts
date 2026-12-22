@@ -1,27 +1,40 @@
+import "server-only";
 import { MongoClient } from "mongodb";
-import { createAuth, mongoDatabase, type Auth } from "@ad-auth/server";
+import { after } from "next/server";
+import { createResendDelivery } from "@ad-auth/email";
+import { createAuth, createAuthEmailDelivery, mongoDatabase, type Auth } from "@ad-auth/server";
 import { nextAuth } from "@ad-auth/nextjs";
-import { deliverDevelopmentEmail } from "./development-email";
 
 const env = {
   BETTER_AUTH_URL: process.env.BETTER_AUTH_URL?.trim() ?? "",
   BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET?.trim() ?? "",
   MONGODB_URI: process.env.MONGODB_URI?.trim() ?? "",
 };
+const mailEnv = {
+  RESEND_API_KEY: process.env.RESEND_API_KEY?.trim() ?? "",
+  EMAIL_FROM: process.env.EMAIL_FROM?.trim() ?? "",
+};
 
-export const missingAuthSettings = Object.entries(env)
+// Accept the original explicit opt-out and enable mail when credentials are supplied.
+export const emailEnabled = process.env.AUTH_EMAIL_ENABLED !== "false" && Boolean(
+  mailEnv.RESEND_API_KEY || mailEnv.EMAIL_FROM ||
+  process.env.AUTH_EMAIL_ENABLED === "true" || process.env.AUTH_REQUIRE_VERIFIED_EMAIL === "true"
+);
+export const requireVerifiedEmail = emailEnabled && process.env.AUTH_REQUIRE_VERIFIED_EMAIL !== "false";
+
+export const missingAuthSettings = Object.entries(emailEnabled ? { ...env, ...mailEnv } : env)
   .filter(([, value]) => !value)
   .map(([key]) => key);
-
-export const emailEnabled = process.env.NODE_ENV === "development";
-export const requireVerifiedEmail = emailEnabled && process.env.AUTH_REQUIRE_VERIFIED_EMAIL !== "false";
+if (process.env.AUTH_REQUIRE_VERIFIED_EMAIL === "true" && !emailEnabled) {
+  missingAuthSettings.push("AUTH_EMAIL_ENABLED=true");
+}
 
 // Keep one pool per server process, including during Next.js hot reload.
 const cache = globalThis as typeof globalThis & {
   playgroundMongo?: MongoClient;
 };
 let auth: Auth | undefined;
-export const { handlers, getSession, requireSession, requireUser } = nextAuth(() => {
+export const { handlers, getSession, requireSession, requireUser, revokeSessionById } = nextAuth(() => {
   if (auth) return auth;
   if (missingAuthSettings.length) {
     throw new Error(
@@ -39,10 +52,15 @@ export const { handlers, getSession, requireSession, requireUser } = nextAuth(()
       deleteAccount: true,
       email: emailEnabled
         ? {
-            deliver: deliverDevelopmentEmail,
+            deliver: createAuthEmailDelivery(createResendDelivery({
+              apiKey: mailEnv.RESEND_API_KEY,
+              from: mailEnv.EMAIL_FROM,
+            })),
             verification: requireVerifiedEmail ? "required" : "optional",
             passwordReset: true,
             changeEmail: true,
+            notifications: true,
+            waitUntil: (task) => after(task),
           }
         : undefined,
     },

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { emailEnabled, getSession, missingAuthSettings } from "../auth";
 
+export const dynamic = "force-dynamic";
+
 export default async function VerifyEmail({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -15,7 +17,7 @@ export default async function VerifyEmail({ searchParams }: {
       {error && <p role="alert">This verification link could not be used. Request a new link.</p>}
       {!error && result === "verified" && <p role="status">Verification complete. You can sign in.</p>}
       {!error && result === "change" && (
-        <p role="status">Email change link accepted. If confirmation is still pending, check the new inbox.</p>
+        <p role="status">Email change complete. Use the new address to sign in.</p>
       )}
       {(!session || !session.user.emailVerified) && (
         <RequestAuthEmail
