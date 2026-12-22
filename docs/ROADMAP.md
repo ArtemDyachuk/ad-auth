@@ -1,6 +1,11 @@
 # Roadmap
 
-1. Verify Google and passkeys on real devices. Test MongoDB and review recovery and account deletion before public use.
-2. Decide how to publish private builds when integrating the first external consumer. Preserve existing user IDs through an explicit migration.
-3. Add optional features only when a consumer needs them. Each placeholder README records the intended scope.
-4. Evaluate native clients and tenant-specific policies separately. Keep business authorization in the consuming application.
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 1. Classic authentication | Implemented | Email/password, verification and resend, password recovery/change, verified email changes, profiles, account deletion, and session management. Production deployments supply an email transport. |
+| 2. Advanced authentication | Partial | Google, passkeys, and explicit Google linking already exist. Real-device review, TOTP, recovery codes, Apple, and expanded linking/unlinking remain open. |
+| 3. Organizations and authorization | Planned | Organizations, membership, invitations, roles, permissions and tenant boundaries. Consumers own resource-level authorization. |
+| 4. Native mobile | Planned | iOS and Android, secure token storage, local biometrics and offline considerations. |
+| 5. Optional extensions | Planned | Provider-specific email adapters, alternative authentication engines and enterprise SSO when a consumer needs them. |
+
+Before sharing versioned packages, define a publishing workflow and verify migrations on existing accounts. Review the consumer’s email delivery, database, proxy and logging configuration before deployment.

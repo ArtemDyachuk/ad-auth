@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { authClient } from "./client";
 import { Action } from "./action";
+import { SignOut } from "./sign-out";
 
 export function SecuritySettings({
   signOutURL,
@@ -60,11 +61,7 @@ export function SecuritySettings({
         run={() => authClient.revokeOtherSessions()}
         onSuccess={() => window.location.reload()}
       />
-      <Action
-        label="Sign out"
-        run={() => authClient.signOut()}
-        onSuccess={() => window.location.replace(signOutURL)}
-      />
+      <SignOut callbackURL={signOutURL} />
       <p role="status">{message}</p>
     </>
   );

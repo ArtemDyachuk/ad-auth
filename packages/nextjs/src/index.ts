@@ -12,10 +12,14 @@ export function nextAuth(getAuth: () => Auth) {
     return getAuth().api.getSession({ headers: await headers() });
   }
 
-  async function requireUser(loginPath = "/") {
+  async function requireSession(loginPath = "/") {
     const session = await getSession();
     if (!session) redirect(loginPath);
-    return session.user;
+    return session;
+  }
+
+  async function requireUser(loginPath = "/") {
+    return (await requireSession(loginPath)).user;
   }
 
   async function getSecurityDetails() {
@@ -31,5 +35,5 @@ export function nextAuth(getAuth: () => Auth) {
     };
   }
 
-  return { handlers, getSession, requireUser, getSecurityDetails };
+  return { handlers, getSession, requireSession, requireUser, getSecurityDetails };
 }

@@ -1,34 +1,38 @@
-import { Login } from "@ad-auth/react";
+import { EmailPasswordForm } from "@ad-auth/react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSession } from "./auth";
+import { emailEnabled, getSession, missingAuthSettings, requireVerifiedEmail } from "./auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const ready = [
-    "BETTER_AUTH_SECRET",
-    "BETTER_AUTH_URL",
-    "MONGODB_URI",
-    "GOOGLE_CLIENT_ID",
-    "GOOGLE_CLIENT_SECRET",
-  ].every((key) => process.env[key]?.trim());
-  if (!ready)
+  if (missingAuthSettings.length)
     return (
       <>
         <h1>Set up the playground</h1>
         <p>
           Copy <code>apps/playground/.env.example</code> to{" "}
-          <code>.env.local</code> in the same folder. Fill in the five values
-          and restart the development server.
+          <code>apps/playground/.env.local</code>.
+        </p>
+        <p>
+          Set <code>{missingAuthSettings.join(", ")}</code> and restart the development server.
         </p>
       </>
     );
   if (await getSession()) redirect("/account");
   return (
     <>
-      <h1>Sign in</h1>
-      <p>Start with Google. You can add a passkey from your account.</p>
-      <Login callbackURL="/account" />
+      <EmailPasswordForm
+        callbackURL="/account"
+        verificationURL={emailEnabled ? "/verify-email?result=verified" : undefined}
+        requireVerifiedEmail={requireVerifiedEmail}
+      />
+      {emailEnabled && (
+        <nav aria-label="Account help">
+          <Link href="/forgot-password">Forgot password</Link>
+          <Link href="/verify-email">Resend verification</Link>
+        </nav>
+      )}
     </>
   );
 }

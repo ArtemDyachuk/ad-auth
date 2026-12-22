@@ -1,31 +1,37 @@
 # ad-auth
 
-Private npm workspaces for Google sign-in, passkeys and database sessions. Each application runs its own copy with its own origin, credentials and database.
+Reusable Better Auth workspaces. Each consuming application owns its users, database, sessions, origin, secrets, deployment and business authorization.
 
-## Local review
+| Workspace | Responsibility |
+| --- | --- |
+| `@ad-auth/core` | Configuration and email delivery types |
+| `@ad-auth/server` | Better Auth configuration and MongoDB adapter |
+| `@ad-auth/nextjs` | Route handlers and server-side session helpers |
+| `@ad-auth/react` | Same-origin auth client and reusable forms |
+| `apps/playground` | Next.js reference implementation |
 
-Use Node 24 and npm. From the repository root run
+## Run the playground
+
+Use Node 24, npm, and MongoDB on port 27017. From the repository root run
 
 ```sh
 npm ci
-npm run check
-cp apps/playground/.env.example apps/playground/.env.local
-npm run dev
+test -f apps/playground/.env.local || cp apps/playground/.env.example apps/playground/.env.local
+openssl rand -base64 32
 ```
 
-Open http://localhost:3000. The home page shows setup instructions until the environment is configured. Tests use an in-memory adapter and need no credentials.
+Set `BETTER_AUTH_SECRET` to the generated value if you haven't configured it yet. Keep the file at `apps/playground/.env.local`, use a dedicated database in `MONGODB_URI`, and match `BETTER_AUTH_URL` to the browser origin. Restart the dev server after editing the file.
 
-For live sign-in, edit `apps/playground/.env.local` and restart the server.
+Run `npm run dev` and open http://localhost:3000. Create an account, open its verification link from the dev terminal, and sign in. Open **Account settings** to edit your profile or request an email change, **Security settings** to change your password, and **Active sessions** to revoke other sessions. Use **Forgot password** on the sign-in page to test recovery. Set `AUTH_REQUIRE_VERIFIED_EMAIL=false` to allow sign-in before verification. See the [manual checklist](docs/INTEGRATION.md#manual-checks).
 
-- Set a dedicated database name in the MongoDB URI. Use Atlas or a replica set for transactions.
-- Generate a private secret with `openssl rand -base64 32`.
-- Create Google web OAuth credentials. Register `http://localhost:3000/api/auth/callback/google` as the exact redirect URI.
-- Keep the same hostname when testing passkeys.
+Development supports standalone MongoDB and logs auth links for local use. Use a replica set or Atlas for transactions with a production build. The playground production build omits the development mail flows. Applications configure their own production delivery.
 
-## Review order
+Run `npm run check` for linting, type checking, integration tests, and the production build. The integration tests use an in-memory adapter and need no credentials.
 
-1. Read [architecture](docs/ARCHITECTURE.md) and [security](SECURITY.md).
-2. Review [server defaults](packages/server/src/index.ts) and [integration tests](tests/integration/auth.test.ts).
-3. Follow [integration and manual checks](docs/INTEGRATION.md). See the [roadmap](docs/ROADMAP.md) for deferred features.
+## Consume the library
 
-This is a review build. No packages have been published.
+Pass `emailAndPassword: true` to `createAuth`. Opt into `email.verification` with `"optional"` or `"required"`, and set `email.passwordReset` or `email.changeEmail` to enable those flows. Provide an `email.deliver` function that sends the package's typed message through your provider with your application's sender and branding. On a production host use a durable mail queue or configure `email.waitUntil` to keep provider latency out of public responses. Use `deleteAccount: true` to enable password-confirmed account deletion.
+
+Google remains optional. A consumer can read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google. To disable passkeys, set `passkeys: false`.
+
+See [integration](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md). The workspace packages are currently private and unpublished.

@@ -6,5 +6,11 @@ const config = {
     "@ad-auth/nextjs",
   ],
   serverExternalPackages: ["mongodb"],
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+    }];
+  },
 };
 export default config;

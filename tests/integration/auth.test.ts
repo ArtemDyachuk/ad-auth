@@ -6,14 +6,17 @@ import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
 import { createAuth } from "@ad-auth/server";
 
-const config = {
+const baseConfig = {
   appName: "Test",
   origin: "http://localhost:3000",
   secret: randomBytes(32).toString("hex"),
+};
+const config = {
+  ...baseConfig,
   google: { clientId: "example", clientSecret: "example" },
 };
 
-function fixture() {
+function fixture(settings: Parameters<typeof createAuth>[0] = config) {
   const db = memoryAdapter({
     user: [],
     account: [],
@@ -22,7 +25,7 @@ function fixture() {
     passkey: [],
     rateLimit: [],
   });
-  return createAuth(config, db);
+  return createAuth(settings, db);
 }
 
 test("reject invalid deployment settings", () => {
@@ -30,11 +33,49 @@ test("reject invalid deployment settings", () => {
     { secret: "short" },
     { origin: "http://example.com" },
     { origin: "https://example.com/path" },
+    { google: { clientId: "example", clientSecret: "" } },
   ]) {
     assert.throws(() =>
       createAuth({ ...config, ...overrides }, memoryAdapter({})),
     );
   }
+});
+
+test("email-only registration, login, persistent session, and logout", async () => {
+  const auth = fixture({ ...baseConfig, emailAndPassword: true, passkeys: false });
+  const credentials = { email: "reader@example.org", password: "example-password" };
+  const post = (path: string, body: object, cookie = "") =>
+    auth.handler(
+      new Request(`${baseConfig.origin}/api/auth/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseConfig.origin, cookie },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  assert.deepEqual(auth.options.socialProviders, {});
+  assert.deepEqual(auth.options.plugins, []);
+
+  const registration = await post("sign-up/email", { ...credentials, name: "Reader" });
+  assert.equal(registration.status, 200);
+  assert.equal(registration.headers.get("set-cookie"), null);
+
+  const badLogin = await post("sign-in/email", { ...credentials, password: "incorrect" });
+  assert.equal(badLogin.status, 401);
+  const login = await post("sign-in/email", credentials);
+  assert.equal(login.status, 200);
+  const sessionCookie = login.headers.getSetCookie().find((value) => value.includes("session_token="));
+  assert.ok(sessionCookie);
+  assert.match(sessionCookie, /; HttpOnly/i);
+  assert.match(sessionCookie, /; Max-Age=604800/i);
+  const [cookie] = sessionCookie.split(";");
+  const read = (cookie: string) => auth.api.getSession({ headers: new Headers({ cookie }) });
+  assert.equal(await read(""), null);
+  assert.equal((await read(cookie))?.user.email, credentials.email);
+  assert.equal((await read(cookie))?.user.name, "Reader");
+
+  assert.equal((await post("sign-out", {}, cookie)).status, 200);
+  assert.equal(await read(cookie), null);
 });
 
 test("Google starts with an app-owned callback and no leaked secret", async () => {
