@@ -5,10 +5,12 @@ import { authClient } from "./client";
 export function EmailPasswordForm({
   callbackURL,
   verificationURL,
+  allowRegistration = true,
   requireVerifiedEmail = false,
 }: {
   callbackURL: string;
   verificationURL?: string;
+  allowRegistration?: boolean;
   requireVerifiedEmail?: boolean;
 }) {
   const [registering, setRegistering] = useState(false);
@@ -91,7 +93,7 @@ export function EmailPasswordForm({
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
       </form>
-      <button
+      {allowRegistration && <button
         type="button"
         disabled={busy}
         onClick={() => {
@@ -101,7 +103,7 @@ export function EmailPasswordForm({
         }}
       >
         {registering ? "Back to sign in" : "Create an account"}
-      </button>
+      </button>}
     </>
   );
 }

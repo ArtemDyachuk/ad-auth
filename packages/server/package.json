@@ -1,15 +1,19 @@
 {
   "name": "@ad-auth/server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@ad-auth/core": "0.1.0",
-    "@ad-auth/email": "0.1.0",
-    "better-auth": "1.7.31",
-    "@better-auth/passkey": "1.7.31",
+    "@ad-auth/core": "0.1.1",
+    "@ad-auth/email": "0.1.1",
     "@better-auth/mongo-adapter": "1.7.31",
-    "mongodb": "^7"
-  }
+    "@better-auth/passkey": "1.7.31",
+    "better-auth": "1.7.31",
+    "mongodb": "^7",
+    "zod": "^4"
+  },
+  "files": [
+    "src"
+  ]
 }

@@ -7,3 +7,5 @@ export { SignOut } from "./sign-out";
 export { RequestAuthEmail, ResetPasswordForm } from "./recovery";
 export { ChangeEmailForm, ChangePasswordForm, DeleteAccountForm, ProfileForm } from "./account-settings";
 export { ActiveSessions } from "./active-sessions";
+
+export { RegistrationEmailForm, RegistrationPasswordForm } from "./registration";

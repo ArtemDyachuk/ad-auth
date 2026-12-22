@@ -23,7 +23,7 @@ openssl rand -base64 32
 
 Set `BETTER_AUTH_SECRET` to the generated value if you haven't configured it yet. Set `MONGODB_URI` to a dedicated database and match `BETTER_AUTH_URL` to the browser origin. Next.js reads `apps/playground/.env.local` at startup.
 
-To exercise email flows, set `RESEND_API_KEY` to your sending key, and `EMAIL_FROM` to a sender on your verified domain, such as `"My App <auth@example.org>"`. Remove any legacy `AUTH_EMAIL_ENABLED=false` override. The same setup applies locally and in production. Sign-in requires a verified address when mail is enabled unless you set `AUTH_REQUIRE_VERIFIED_EMAIL=false`. Without mail enabled, registration, sign-in, password changes, profile changes, deletion and session controls still work.
+To exercise email flows, set `RESEND_API_KEY` to your sending key, and `EMAIL_FROM` to a sender on your verified domain, such as `"My App <auth@example.org>"`. Remove any legacy `AUTH_EMAIL_ENABLED=false` override. The same setup applies locally and in production. Sign-in requires a verified address when mail is enabled unless you set `AUTH_REQUIRE_VERIFIED_EMAIL=false`. Playground registration requires mail. Without mail enabled, sign-in, password changes, profile changes, deletion and session controls still work.
 
 Run `npm run dev` and open http://localhost:3000. Use an inbox you control to verify the account and test recovery. A link sent by the local server opens the local playground on the machine running it. Follow the [manual checklist](docs/INTEGRATION.md#manual-checks) for settings and session flows. Standalone MongoDB works in development. Use a replica set or Atlas for the production build.
 
@@ -61,4 +61,4 @@ Omit `email` to disable email-dependent features. The `notifications` flag enabl
 
 Google remains optional. Read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the consuming application and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google.
 
-See [integration](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md). The workspace packages are private and unpublished.
+The package verification script produces installable tarballs for all five private packages. See the [pinned install and integration guide](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md).

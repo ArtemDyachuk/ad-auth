@@ -1,11 +1,11 @@
 import { EmailPasswordForm } from "@ad-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { emailEnabled, getSession, missingAuthSettings, requireVerifiedEmail } from "./auth";
+import { emailEnabled, getSession, missingAuthSettings } from "./auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ registered?: string }> }) {
   if (missingAuthSettings.length)
     return (
       <>
@@ -20,15 +20,17 @@ export default async function Home() {
       </>
     );
   if (await getSession()) redirect("/account");
+  const { registered } = await searchParams;
   return (
     <>
+      {registered === "1" && <p role="status">Account created. You can sign in now.</p>}
       <EmailPasswordForm
         callbackURL="/account"
-        verificationURL={emailEnabled ? "/verify-email?result=verified" : undefined}
-        requireVerifiedEmail={requireVerifiedEmail}
+        allowRegistration={false}
       />
       {emailEnabled && (
         <nav aria-label="Account help">
+          <Link href="/register">Create an account</Link>
           <Link href="/forgot-password">Forgot password</Link>
           <Link href="/verify-email">Resend verification</Link>
         </nav>

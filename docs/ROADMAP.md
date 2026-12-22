@@ -12,4 +12,4 @@
 
 Tests mock Resend. Verify delivery and sender configuration with controlled inboxes. Background delivery is best-effort and has no durable retries. Confirm a unique email index, MongoDB transaction support, trusted proxy headers, HTTPS and log redaction. Application data cleanup on deletion belongs to the consumer.
 
-Before sharing versioned packages, define a publishing workflow and verify migrations on existing accounts. Review the consumer’s email delivery, database, proxy and logging configuration before deployment.
+The package verification script builds a clean Next.js consumer from versioned tarballs. Review the consumer’s email delivery, database, proxy and logging configuration before deployment. Plan account migration separately if a future consumer needs to retain existing identities.

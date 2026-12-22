@@ -10,10 +10,24 @@
 
 Set `RESEND_API_KEY` and `EMAIL_FROM` in `apps/playground/.env.local`. Restart `npm run dev` and use inboxes you control.
 
-- [ ] Sign up and check the verification email. Try signing in before verification, resend the link, follow it, and sign in. Try an incorrect password.
+- [ ] Start registration with just your email. Open the link, confirm the page shows the verified address, set your password, then confirm the app returns you to sign-in with a success message. Try reusing the link and signing in with an incorrect password.
 - [ ] Reload the dashboard. Sign out, then open `/account` and confirm the redirect. `/api/me` should return HTTP 401.
 - [ ] Sign in from several browser profiles. Revoke one other session, then sign out the rest from **Active sessions**. Reload those profiles to confirm they were signed out.
 - [ ] Update your profile. Request a new email address from **Account settings**. Confirm the old address stays active until you verify the new one. Check the completion notice in the previous inbox and the updated address on the dashboard.
 - [ ] Change the password in **Security settings**. Check the notice in your inbox, verify the current session stays active, and verify other sessions have been revoked.
 - [ ] Request a password reset and complete it from the email link. Attempt to use that link again and confirm previous sessions require sign-in.
 - [ ] Delete a test account from **Account settings**. Confirm a wrong password fails, then delete with the current password. Confirm the deleted credentials fail, then register the same email again. Expect no deletion email.
+
+## Install a pinned build
+
+The package verification script generates five versioned workspace tarballs and builds a clean consumer from them. Keep the tarballs for the same version together in a directory such as `vendor/ad-auth` and install all five together.
+
+```sh
+npm install ./vendor/ad-auth/*.tgz
+```
+
+Keep those files available to CI and commit the consuming app’s lockfile. The packages ship TypeScript source. Set `moduleResolution: "bundler"`, `allowImportingTsExtensions: true`, and `noEmit: true` in TypeScript, then copy the `transpilePackages` list from the [playground Next.js config](../apps/playground/next.config.mjs). The Next.js adapter accepts Next.js 16.2 or later within major version 16. Use a supported patch release for deployment.
+
+To generate and verify the tarballs locally, run `node scripts/check-package-release.mjs` from the ad-auth root. It installs them into an isolated Next.js app and builds the app. The tarballs are placed in `dist/release`.
+
+Set `email.registrationPath` to your own same-origin password setup page to enable email-first registration. Then mount the Better Auth handlers and use the shared registration forms or the equivalent flows in your UI. Use a MongoDB replica set for production transactions, verify the unique email index, and use controlled inboxes to check actual Resend delivery before cutover.

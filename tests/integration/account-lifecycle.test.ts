@@ -9,7 +9,7 @@ const password = "original-test-password";
 const newPassword = "replacement-test-password";
 const email = "reader@example.org";
 
-function fixture(verification: "required" | "optional" = "required", redactSessionTokens = false) {
+function fixture(verification: "required" | "optional" = "required", redactSessionTokens = false, registrationPath?: string) {
   const messages: AuthEmailMessage[] = [];
   const auth = createAuth({
     appName: "Test app",
@@ -22,14 +22,16 @@ function fixture(verification: "required" | "optional" = "required", redactSessi
     email: {
       deliver: async (message) => { messages.push(message); },
       verification,
+      registrationPath,
       passwordReset: true,
       changeEmail: true,
       notifications: true,
     },
   }, memoryAdapter({ user: [], account: [], session: [], verification: [], rateLimit: [] }));
 
-  function call(path: string, body?: object, cookie = "", requestOrigin = origin) {
+  function call(path: string, body?: object, cookie = "", requestOrigin = origin, registrationToken?: string) {
     const headers = new Headers({ origin: requestOrigin, cookie });
+    if (registrationToken) headers.set("x-registration-token", registrationToken);
     if (body) headers.set("content-type", "application/json");
     const url = path.startsWith("http") ? path : origin + "/api/auth/" + path;
     return auth.handler(new Request(url, {
@@ -319,4 +321,28 @@ test("deletion invalidates all sessions and allows a new identity at the same ad
   assert.notEqual((await read(replacement))?.user.id, oldId);
   assert.match((await call(oldLink)).headers.get("location") ?? "", /error=INVALID_TOKEN/);
   assert.equal((await read(replacement))?.user.emailVerified, false);
+});
+
+test("email-first registration requires mailbox verification before password setup", async (t) => {
+  const { call, messages, signIn, read } = fixture("required", true, "/register/password");
+  const body = { email, name: "Reader", password };
+  assert.equal((await call("sign-up/email", body)).status, 400);
+  assert.equal((await call("registration/request", { email })).status, 200);
+  assert.equal((await call("sign-in/email", { email, password })).status, 401);
+  const token = new URL(link(messages, "register-email")).searchParams.get("token")!;
+  const verified = await call("registration/verify", { token });
+  assert.deepEqual(await verified.json(), { email });
+  assert.equal((await call("sign-up/email", { ...body, email: "other@example.org" }, "", origin, token)).status, 400);
+  const created = await call("sign-up/email", body, "", origin, token);
+  assert.equal(created.status, 200);
+  assert.equal(created.headers.get("set-cookie"), null);
+  assert.equal((await call("registration/verify", { token })).status, 400);
+  assert.equal((await read(await signIn()))?.user.emailVerified, true);
+  assert.equal((await call("registration/request", { email })).status, 200);
+  assert.equal(messages.length, 1);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  assert.equal((await call("registration/request", { email: "expired@example.org" })).status, 200);
+  const expired = new URL(link(messages, "register-email", "expired@example.org")).searchParams.get("token")!;
+  t.mock.timers.tick(31 * 60_000);
+  assert.equal((await call("registration/verify", { token: expired })).status, 400);
 });

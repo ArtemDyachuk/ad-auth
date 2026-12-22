@@ -48,6 +48,7 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
       origin: env.BETTER_AUTH_URL,
       secret: env.BETTER_AUTH_SECRET,
       emailAndPassword: true,
+      disablePasswordRegistration: !emailEnabled,
       passkeys: false,
       deleteAccount: true,
       email: emailEnabled
@@ -56,6 +57,7 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
               apiKey: mailEnv.RESEND_API_KEY,
               from: mailEnv.EMAIL_FROM,
             })),
+            registrationPath: "/register/password",
             verification: requireVerifiedEmail ? "required" : "optional",
             passwordReset: true,
             changeEmail: true,

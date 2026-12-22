@@ -1,5 +1,5 @@
 export type AuthEmailContent =
-  | { kind: "verify-email" | "reset-password" | "verify-email-change"; url: string }
+  | { kind: "register-email" | "verify-email" | "reset-password" | "verify-email-change"; url: string }
   | { kind: "password-changed" | "email-changed"; url?: never };
 
 export type AuthEmailMessage = AuthEmailContent & {
@@ -14,6 +14,7 @@ export interface AuthConfig {
   origin: string;
   secret: string;
   emailAndPassword?: boolean;
+  disablePasswordRegistration?: boolean;
   google?: { clientId: string; clientSecret: string };
   passkeys?: boolean;
   deleteAccount?: boolean;
@@ -21,6 +22,7 @@ export interface AuthConfig {
   clientIp?: { ipAddressHeaders?: string[]; trustedProxies?: string[] };
   email?: {
     deliver: AuthEmailDelivery;
+    registrationPath?: string;
     verification?: "optional" | "required";
     passwordReset?: boolean;
     changeEmail?: boolean;

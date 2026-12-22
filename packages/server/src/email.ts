@@ -2,6 +2,11 @@ import type { AuthEmailDelivery, AuthEmailMessage } from "@ad-auth/core";
 import type { EmailDelivery } from "@ad-auth/email";
 
 const copy = {
+  "register-email": {
+    title: "Finish creating your account",
+    body: "Verify your email and choose a password. This link expires in 30 minutes.",
+    action: "Verify email and continue",
+  },
   "verify-email": {
     title: "Verify your email",
     body: "Confirm this email address for your account.",

@@ -6,6 +6,8 @@ import { passkey } from "@better-auth/passkey";
 import type { MongoClient } from "mongodb";
 import { validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
+import { consumeRegistration, emailRegistration } from "./registration.ts";
+
 export type { AuthConfig, AuthEmailDelivery, AuthEmailMessage } from "@ad-auth/core";
 export { createAuthEmailDelivery } from "./email.ts";
 
@@ -26,6 +28,10 @@ export function createAuth(
 ) {
   const { hostname, origin } = validateConfig(config);
   const { email } = config;
+  const registrationURL = email?.registrationPath ? new URL(email.registrationPath, origin) : undefined;
+  if (registrationURL && (registrationURL.origin !== origin || !config.emailAndPassword)) {
+    throw new Error("Email-first registration requires email/password auth and a same-origin setup page.");
+  }
   const redactTokens = config.redactSessionTokens ?? true;
   const previousAddresses = new WeakMap<object, string>();
 
@@ -47,6 +53,7 @@ export function createAuth(
     emailAndPassword: {
       enabled: config.emailAndPassword ?? false,
       autoSignIn: false,
+      disableSignUp: config.disablePasswordRegistration ?? false,
       requireEmailVerification: email?.verification === "required",
       sendResetPassword: config.emailAndPassword && email?.passwordReset
         ? ({ user, url }) => deliver(user.email, { kind: "reset-password", url })
@@ -64,7 +71,7 @@ export function createAuth(
             const change = path.endsWith("/change-email");
             return deliver(user.email, { kind: change ? "verify-email-change" : "verify-email", url });
           },
-          sendOnSignUp: Boolean(email.verification),
+          sendOnSignUp: !registrationURL && Boolean(email.verification),
           expiresIn: 60 * 60,
         }
       : undefined,
@@ -72,9 +79,16 @@ export function createAuth(
       changeEmail: { enabled: email?.changeEmail ?? false },
       deleteUser: { enabled: config.deleteAccount ?? false },
     },
-    databaseHooks: email?.changeEmail
+    databaseHooks: email?.changeEmail || registrationURL
       ? {
           user: {
+            create: registrationURL ? {
+              before: async (user, ctx) => {
+                if (ctx?.path !== "/sign-up/email") return;
+                await consumeRegistration(ctx.context.internalAdapter, ctx.headers?.get("x-registration-token"), user.email);
+                return { data: { emailVerified: true } };
+              },
+            } : undefined,
             update: {
               before: async (update, ctx) => {
                 if (ctx?.path !== "/verify-email" || !update.email) return;
@@ -120,6 +134,15 @@ export function createAuth(
         if (ctx.path === "/delete-user" && config.deleteAccount && !ctx.body?.password) {
           throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
         }
+        if (ctx.path === "/sign-up/email" && registrationURL) {
+          if (ctx.headers?.get("x-registration-token")?.length !== 40) {
+            throw APIError.fromStatus("BAD_REQUEST", { message: "This link is invalid or expired. Request another link." });
+          }
+          const password = ctx.body?.password;
+          if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+            throw APIError.fromStatus("BAD_REQUEST", { message: "Use a password of 8 to 128 characters." });
+          }
+        }
         if (ctx.path === "/sign-up/email" || ctx.path === "/update-user") {
           const name = ctx.body?.name;
           if (name !== undefined && (typeof name !== "string" || !name.trim() || name.length > 128)) {
@@ -162,6 +185,8 @@ export function createAuth(
       enabled: true,
       storage: "database",
       customRules: {
+        "/registration/request": { window: 60, max: 5 },
+        "/registration/verify": { window: 60, max: 15 },
         "/request-password-reset": { window: 60, max: 5 },
         "/send-verification-email": { window: 60, max: 5 },
         "/verify-email": { window: 60, max: 10 },
@@ -171,9 +196,9 @@ export function createAuth(
       },
     },
     logger: { level: "error", log: () => console.error("Better Auth reported an error.") },
-    plugins: config.passkeys === false
-      ? []
-      : [
+    plugins: [
+      ...(registrationURL ? [emailRegistration(registrationURL, (to, url) => deliver(to, { kind: "register-email", url }))] : []),
+      ...(config.passkeys === false ? [] : [
           passkey({
             rpID: hostname,
             rpName: config.appName,
@@ -183,7 +208,8 @@ export function createAuth(
               residentKey: "required",
             },
           }),
-        ],
+        ]),
+    ],
   });
 }
 
