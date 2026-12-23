@@ -8,16 +8,20 @@ export function SecuritySettings({
   signOutURL,
   providers,
   sessionCount,
+  google = false,
+  passkeys = false,
 }: {
   signOutURL: string;
   providers: string[];
   sessionCount: number;
+  google?: boolean;
+  passkeys?: boolean;
 }) {
   return (
     <>
       <h2>Linked accounts</h2>
       <p>{providers.join(", ") || "None"}</p>
-      {!providers.includes("google") && (
+      {google && !providers.includes("google") && (
         <Action
           label="Link Google"
           run={() =>
@@ -29,7 +33,7 @@ export function SecuritySettings({
           }
         />
       )}
-      <PasskeySettings />
+      {passkeys && <PasskeySettings />}
       <h2>Sessions ({sessionCount})</h2>
       <Action
         label="Sign out other sessions"

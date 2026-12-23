@@ -8,8 +8,20 @@
 6. To close signup, pass `allowSignUp` from the consuming app. Keep the address list in that app. Omit the callback to leave signup open.
 7. On Vercel, pass `clientIp: "vercel"`. The library also selects that setting when `VERCEL` is set and `clientIp` is omitted. Other hosts must name the proxy header they overwrite, or list the trusted proxy addresses that append to `X-Forwarded-For`.
 8. Pass `totp: true` to offer authenticator-app sign-in. After a password sign-in, send `twoFactorRedirect` responses to a public challenge page. Render the QR code in the browser and keep a single `autocomplete="one-time-code"` field. `mongoDatabase` creates a unique `twoFactor.userId` index and removes a later non-unique copy of that index.
-9. Pass `google: { clientId, clientSecret }` to offer Google sign-in. Keep account linking explicit. A new allowed Google user gets a Google-only account. Password accounts link Google from a signed-in security page. Google-only deletion uses a fresh session; password accounts still reauthenticate with the current password. Register `/api/auth/callback/google`. If an existing Google client already uses another callback path, pass `google.callbackPath` and forward that path to `/api/auth/callback/google`. When TOTP is enabled, a Google sign-in for an account with an authenticator continues at `/two-factor`.
-10. Pass `passkeys: true` to offer WebAuthn passkeys. New accounts still start with email or Google. After sign-in, add a passkey from security settings. Registration and deletion require a recent session. Keep at least one sign-in method. Passkey sign-in requires user verification and does not start a TOTP challenge.
+9. Pass `google: { clientId, clientSecret }` to offer Google sign-in. Keep account linking explicit. A new allowed Google user gets a Google-only account. Password accounts link Google from a signed-in security page. Google-only deletion uses a fresh session; password accounts still reauthenticate with the current password. Register `/api/auth/callback/google`. If an existing Google client already uses another callback path, pass `google.callbackPath` and forward that path to `/api/auth/callback/google`. When TOTP is enabled, a Google sign-in for an account with an authenticator continues at `/two-factor`, or at `twoFactorPath` when that same-origin path is set.
+10. Pass `passkeys: true` to offer WebAuthn passkeys. Omit the flag or pass `passkeys: false` to leave them off. New accounts still start with email or Google. After sign-in, add a passkey from security settings. Registration and deletion require a recent session. Keep at least one sign-in method. Passkey sign-in requires user verification and does not start a TOTP challenge.
+
+## Use ad-auth in another app
+
+Each consumer keeps its own users, database, secrets, origin, allowlist, and authorization. Copy the playground wiring, then change only the app-owned values.
+
+- Enable only the methods that app needs. Password, Google, TOTP, and passkeys are independent except that TOTP currently requires email and password.
+- Keep business rules in the app: `allowSignUp`, `beforeDeleteAccount`, protected routes, and data keyed by the Better Auth user ID.
+- Use `@ad-auth/react` only when the default forms fit. Otherwise call the same-origin `authClient` from the app UI.
+- `createAuth` accepts any Better Auth database adapter. `mongoDatabase` is the supported helper and the one covered by the MongoDB index and transaction notes. A Firestore or other store needs its own adapter and migration plan.
+- Point `BETTER_AUTH_URL` at the exact browser origin. Preview deployments need their own origin or a later trusted-origin design.
+- Plan identity migration separately. Existing Firebase, Google numeric, or other user IDs will not match new Better Auth IDs, so application records keyed by the old ID need a mapping before cutover.
+- Use Node 24 and Next.js 16.2 or later. The packages ship TypeScript source, so the consumer must transpile `@ad-auth/*`.
 
 ## Manual checks
 
@@ -31,7 +43,7 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` in `apps/playground/.env.local`. Restart `
 Install the published packages from npm and commit the consuming app’s lockfile.
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.9 @ad-auth/nextjs@0.1.9 @ad-auth/react@0.1.9 @ad-auth/email@0.1.9
+npm install --save-exact @ad-auth/server@0.1.10 @ad-auth/nextjs@0.1.10 @ad-auth/react@0.1.10 @ad-auth/email@0.1.10
 ```
 
 The packages ship TypeScript source. Set `moduleResolution: "bundler"`, `allowImportingTsExtensions: true`, and `noEmit: true` in TypeScript, then copy the `transpilePackages` list from the [playground Next.js config](../apps/playground/next.config.mjs). The Next.js adapter accepts Next.js 16.2 or later within major version 16. Use a supported patch release for deployment.

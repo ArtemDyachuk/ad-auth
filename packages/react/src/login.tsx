@@ -5,8 +5,8 @@ import { PasskeySignIn } from "./passkey-sign-in";
 
 export function Login({
   callbackURL,
-  google = true,
-  passkeys = true,
+  google = false,
+  passkeys = false,
 }: {
   callbackURL: string;
   google?: boolean;

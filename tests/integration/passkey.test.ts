@@ -86,11 +86,26 @@ async function addPasskeyRow(auth: ReturnType<typeof createAuth>, userId: string
 }
 
 test("passkeys stay unavailable until the consumer enables them", async () => {
-  const { auth } = fixture(false);
-  const response = await auth.handler(new Request(origin + "/api/auth/passkey/generate-authenticate-options", {
-    headers: { origin },
-  }));
-  assert.equal(response.status, 404);
+  for (const passkeys of [false, undefined] as const) {
+    const store = {
+      user: [] as Record<string, unknown>[],
+      account: [] as Record<string, unknown>[],
+      session: [] as Record<string, unknown>[],
+      verification: [] as Record<string, unknown>[],
+      rateLimit: [] as Record<string, unknown>[],
+    };
+    const auth = createAuth({
+      appName: "Test app",
+      origin,
+      secret: randomBytes(32).toString("hex"),
+      emailAndPassword: true,
+      ...(passkeys === undefined ? {} : { passkeys }),
+    }, memoryAdapter(store));
+    const response = await auth.handler(new Request(origin + "/api/auth/passkey/generate-authenticate-options", {
+      headers: { origin },
+    }));
+    assert.equal(response.status, 404);
+  }
 });
 
 test("passkey enrollment requires a session and authentication stays available", async () => {

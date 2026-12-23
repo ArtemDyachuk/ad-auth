@@ -35,6 +35,8 @@ test("reject invalid deployment settings", () => {
     { origin: "https://example.com/path" },
     { google: { clientId: "example", clientSecret: "" } },
     { google: { clientId: "example", clientSecret: "example", callbackPath: "callback/google" } },
+    { twoFactorPath: "https://evil.example/two-factor" },
+    { twoFactorPath: "//evil.example/two-factor" },
   ]) {
     assert.throws(() =>
       createAuth({ ...config, ...overrides }, memoryAdapter({})),
@@ -148,7 +150,7 @@ test("Google starts with an app-owned callback and no leaked secret", async () =
 });
 
 test("passkeys require verification and enrollment requires a session", async () => {
-  const auth = fixture();
+  const auth = fixture({ ...config, passkeys: true });
   const get = (name: string) =>
     auth.handler(
       new Request(config.origin + "/api/auth/passkey/" + name, {

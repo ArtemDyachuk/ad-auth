@@ -64,6 +64,7 @@ export interface AuthConfig {
   google?: { clientId: string; clientSecret: string; callbackPath?: string };
   passkeys?: boolean;
   totp?: boolean;
+  twoFactorPath?: string;
   deleteAccount?: boolean;
   beforeDeleteAccount?: (user: { id: string; email: string }) => Promise<void>;
   redactSessionTokens?: boolean;
@@ -110,6 +111,9 @@ export function validateConfig(config: AuthConfig) {
   }
   if (config.google?.callbackPath && !config.google.callbackPath.startsWith("/")) {
     throw new Error("Google callbackPath must start with /");
+  }
+  if (config.twoFactorPath && (!config.twoFactorPath.startsWith("/") || config.twoFactorPath.startsWith("//"))) {
+    throw new Error("twoFactorPath must be a same-origin path");
   }
   if (config.totp && !config.emailAndPassword) {
     throw new Error("TOTP currently requires email and password.");

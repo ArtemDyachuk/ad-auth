@@ -82,6 +82,8 @@ export function createAuth(
   const bindPasswordReset = Boolean(config.emailAndPassword && email?.passwordReset && email.changeEmail);
   const previousAddresses = new WeakMap<object, string>();
   const restrictSignUp = typeof config.allowSignUp === "function";
+  const passkeysEnabled = config.passkeys === true;
+  const twoFactorPath = config.twoFactorPath ?? "/two-factor";
   const created: { auth?: Auth } = {};
 
   async function remainingSignInMethods(
@@ -96,7 +98,7 @@ export function createAuth(
   ) {
     const accounts = await ctx.context.internalAdapter.findAccounts(userId);
     const remainingAccounts = accounts.filter((account) => account.id !== ignore.accountId).length;
-    if (config.passkeys === false) return remainingAccounts;
+    if (!passkeysEnabled) return remainingAccounts;
     const passkeys = await ctx.context.adapter.findMany({
       model: "passkey",
       where: [{ field: "userId", value: userId }],
@@ -181,7 +183,7 @@ export function createAuth(
                   where: [{ field: "userId", value: user.id }],
                 });
               }
-              if (config.passkeys !== false) {
+              if (passkeysEnabled) {
                 await context.adapter.deleteMany({
                   model: "passkey",
                   where: [{ field: "userId", value: user.id }],
@@ -309,7 +311,7 @@ export function createAuth(
             throw APIError.fromStatus("BAD_REQUEST", { message: "Keep at least one sign-in method." });
           }
         }
-        if (config.passkeys !== false && ctx.path === "/passkey/delete-passkey") {
+        if (passkeysEnabled && ctx.path === "/passkey/delete-passkey") {
           await freshSessionMiddleware(ctx);
           const session = ctx.context.session ?? await getSessionFromCtx(ctx);
           const passkeyId = typeof ctx.body?.id === "string" ? ctx.body.id : "";
@@ -360,7 +362,7 @@ export function createAuth(
               expiresAt,
             });
             await ctx.setSignedCookie(cookie.name, identifier, ctx.context.secret, cookie.attributes);
-            throw ctx.redirect(new URL("/two-factor", origin).href);
+            throw ctx.redirect(new URL(twoFactorPath, origin).href);
           }
         }
         if (!email?.notifications && !redactTokens) return;
@@ -402,7 +404,7 @@ export function createAuth(
         disableImplicitLinking: true,
         // Passkeys are not Better Auth accounts, so last-account checks would
         // otherwise block unlinking Google when a passkey is the remaining method.
-        allowUnlinkingAll: config.passkeys !== false,
+        allowUnlinkingAll: passkeysEnabled,
       },
     },
     session: { expiresIn: 7 * 86400, updateAge: 86400, freshAge: 15 * 60 },
@@ -424,7 +426,7 @@ export function createAuth(
     logger: { level: "error", log: () => console.error("Better Auth reported an error.") },
     plugins: [
       ...(registrationURL ? [emailRegistration(registrationURL, (to, url) => deliver(to, { kind: "register-email", url }), config.allowSignUp)] : []),
-      ...(config.passkeys === false ? [] : [
+      ...(passkeysEnabled ? [
           passkey({
             rpID: hostname,
             rpName: config.appName,
@@ -434,7 +436,7 @@ export function createAuth(
               residentKey: "required",
             },
           }),
-        ]),
+        ] : []),
       ...(config.totp ? [twoFactor({ issuer: config.appName })] : []),
     ],
   });
