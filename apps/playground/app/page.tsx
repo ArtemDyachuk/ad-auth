@@ -1,7 +1,7 @@
-import { EmailPasswordForm } from "@ad-auth/react";
+import { EmailPasswordForm, Login } from "@ad-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { emailEnabled, getSession, missingAuthSettings } from "./auth";
+import { emailEnabled, getSession, googleEnabled, missingAuthSettings } from "./auth";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +24,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
   return (
     <>
       {registered === "1" && <p role="status">Account created. You can sign in now.</p>}
+      {googleEnabled && <Login callbackURL="/account" passkeys={false} />}
       <EmailPasswordForm
         callbackURL="/account"
         allowRegistration={false}

@@ -26,6 +26,7 @@ export function SecuritySettings({
             authClient.linkSocial({
               provider: "google",
               callbackURL: window.location.pathname,
+              errorCallbackURL: window.location.pathname,
             })
           }
         />

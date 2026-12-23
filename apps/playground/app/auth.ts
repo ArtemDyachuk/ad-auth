@@ -10,6 +10,11 @@ const env = {
   BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET?.trim() ?? "",
   MONGODB_URI: process.env.MONGODB_URI?.trim() ?? "",
 };
+const google = {
+  clientId: process.env.GOOGLE_CLIENT_ID?.trim() ?? "",
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
+};
+export const googleEnabled = Boolean(google.clientId && google.clientSecret);
 const mailEnv = {
   RESEND_API_KEY: process.env.RESEND_API_KEY?.trim() ?? "",
   EMAIL_FROM: process.env.EMAIL_FROM?.trim() ?? "",
@@ -52,6 +57,7 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
       allowSignUp: process.env.ALLOWED_EMAILS?.trim()
         ? (email) => isEmailListed(email, process.env.ALLOWED_EMAILS)
         : undefined,
+      google: googleEnabled ? google : undefined,
       passkeys: false,
       totp: true,
       deleteAccount: true,

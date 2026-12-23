@@ -8,6 +8,7 @@
 6. To close signup, pass `allowSignUp` from the consuming app. Keep the address list in that app. Omit the callback to leave signup open.
 7. On Vercel, pass `clientIp: "vercel"`. The library also selects that setting when `VERCEL` is set and `clientIp` is omitted. Other hosts must name the proxy header they overwrite, or list the trusted proxy addresses that append to `X-Forwarded-For`.
 8. Pass `totp: true` to offer authenticator-app sign-in. After a password sign-in, send `twoFactorRedirect` responses to a public challenge page. Render the QR code in the browser and keep a single `autocomplete="one-time-code"` field. `mongoDatabase` creates a unique `twoFactor.userId` index and removes a later non-unique copy of that index.
+9. Pass `google: { clientId, clientSecret }` to offer Google sign-in. Keep account linking explicit. A new allowed Google user gets a Google-only account. Password accounts link Google from a signed-in security page. Google-only deletion uses a fresh session; password accounts still reauthenticate with the current password. Register `/api/auth/callback/google`. If an existing Google client already uses another callback path, pass `google.callbackPath` and forward that path to `/api/auth/callback/google`. When TOTP is enabled, a Google sign-in for an account with an authenticator continues at `/two-factor`.
 
 ## Manual checks
 
@@ -21,13 +22,14 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` in `apps/playground/.env.local`. Restart `
 - [ ] Request a password reset and complete it from the email link. Attempt to use that link again and confirm previous sessions require sign-in.
 - [ ] Delete a test account from **Account settings**. Confirm a wrong password fails, then delete with the current password. Confirm the deleted credentials fail, then register the same email again. Expect no deletion email.
 - [ ] In **Security settings**, enable the authenticator with the current password. Scan the QR code or copy the setup key into 1Password, confirm a current code, and save the backup codes. Sign out, sign in, and confirm 1Password can fill the authenticator code. Try a backup code on a later sign-in. Turn the authenticator off with the current password.
+- [ ] Continue with Google using an allowed address. Confirm a new Google-only account lands signed in. Sign out, sign in with a password account, and confirm Google does not attach until **Link Google**.
 
 ## Install a pinned build
 
 Install the published packages from npm and commit the consuming app’s lockfile.
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.7 @ad-auth/nextjs@0.1.7 @ad-auth/react@0.1.7 @ad-auth/email@0.1.7
+npm install --save-exact @ad-auth/server@0.1.8 @ad-auth/nextjs@0.1.8 @ad-auth/react@0.1.8 @ad-auth/email@0.1.8
 ```
 
 The packages ship TypeScript source. Set `moduleResolution: "bundler"`, `allowImportingTsExtensions: true`, and `noEmit: true` in TypeScript, then copy the `transpilePackages` list from the [playground Next.js config](../apps/playground/next.config.mjs). The Next.js adapter accepts Next.js 16.2 or later within major version 16. Use a supported patch release for deployment.

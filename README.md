@@ -64,6 +64,6 @@ Omit `allowSignUp` to let any address create an account. When it is set, the con
 
 Omit `email` to disable email-dependent features. The `notifications` flag enables password-change notices after changes and resets. Email changes require a recent sign-in and verification at the new address. Completion sends a security notice to the previous address. Use your host’s background task function for `waitUntil`, such as Next.js `after`. Auth responses stay generic if delivery fails. Monitor Resend for delivery and bounces. The generic `EmailDelivery` function can be replaced without changing the auth templates.
 
-Google remains optional. Read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the consuming application and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google.
+Google remains optional. Read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the consuming application and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google. A first Google sign-in creates an account when `allowSignUp` accepts the address. Linking Google to an existing account stays explicit: the user signs in, then links Google from security settings. Google-only accounts can add a password later.
 
 ad-auth is available on npm under the `@ad-auth` scope. See the [pinned install and integration guide](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md).

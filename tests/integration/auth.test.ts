@@ -34,6 +34,7 @@ test("reject invalid deployment settings", () => {
     { origin: "http://example.com" },
     { origin: "https://example.com/path" },
     { google: { clientId: "example", clientSecret: "" } },
+    { google: { clientId: "example", clientSecret: "example", callbackPath: "callback/google" } },
   ]) {
     assert.throws(() =>
       createAuth({ ...config, ...overrides }, memoryAdapter({})),

@@ -3,7 +3,7 @@
 | Phase | Status | Scope |
 | --- | --- | --- |
 | 1. Classic authentication | Implemented | Email/password, verification and resend, password recovery/change, verified email changes, profiles, account deletion, and session management. Shared Resend delivery and branded templates cover verification, recovery, password changes and address changes. |
-| 2. Advanced authentication | Partial | Google, passkeys, explicit Google linking, optional TOTP, and recovery codes exist. Real-device review, Apple, and expanded linking/unlinking remain open. |
+| 2. Advanced authentication | Partial | Google, explicit Google linking, optional TOTP, and recovery codes exist. Passkeys, real-device review, Apple, and expanded linking/unlinking remain open. |
 | 3. Organizations and authorization | Planned | Organizations, membership, invitations, roles, permissions and tenant boundaries. Consumers own resource-level authorization. |
 | 4. Native mobile | Planned | iOS and Android, secure token storage, local biometrics and offline considerations. |
 | 5. Optional extensions | Planned | Additional email providers such as Amazon SES, alternative authentication engines, and enterprise SSO when a consumer needs them. |

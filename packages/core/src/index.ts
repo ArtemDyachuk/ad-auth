@@ -61,7 +61,7 @@ export interface AuthConfig {
   emailAndPassword?: boolean;
   disablePasswordRegistration?: boolean;
   allowSignUp?: AllowSignUp;
-  google?: { clientId: string; clientSecret: string };
+  google?: { clientId: string; clientSecret: string; callbackPath?: string };
   passkeys?: boolean;
   totp?: boolean;
   deleteAccount?: boolean;
@@ -107,6 +107,9 @@ export function validateConfig(config: AuthConfig) {
     (!config.google.clientId.trim() || !config.google.clientSecret.trim())
   ) {
     throw new Error("Google requires both a client ID and a client secret");
+  }
+  if (config.google?.callbackPath && !config.google.callbackPath.startsWith("/")) {
+    throw new Error("Google callbackPath must start with /");
   }
   if (config.totp && !config.emailAndPassword) {
     throw new Error("TOTP currently requires email and password.");
