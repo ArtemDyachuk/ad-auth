@@ -1,4 +1,4 @@
-import { ChangePasswordForm, TotpSettings } from "@ad-auth/react";
+import { ChangePasswordForm, PasskeySettings, TotpSettings } from "@ad-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { googleEnabled, missingAuthSettings, requireUser } from "../../auth";
@@ -18,6 +18,7 @@ export default async function AccountSecurity() {
         <h2>Change password</h2>
         <ChangePasswordForm />
       </section>
+      <PasskeySettings />
       <TotpSettings
         enabled={Boolean("twoFactorEnabled" in user && user.twoFactorEnabled)}
         email={user.email}

@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
 import { authClient } from "./client";
 import { Action } from "./action";
+import { PasskeySettings } from "./passkey-settings";
 import { SignOut } from "./sign-out";
 
 export function SecuritySettings({
@@ -13,8 +13,6 @@ export function SecuritySettings({
   providers: string[];
   sessionCount: number;
 }) {
-  const keys = authClient.useListPasskeys();
-  const [message, setMessage] = useState("");
   return (
     <>
       <h2>Linked accounts</h2>
@@ -31,31 +29,7 @@ export function SecuritySettings({
           }
         />
       )}
-      <h2>Passkeys</h2>
-      {keys.isPending ? (
-        <p>Loading…</p>
-      ) : keys.error ? (
-        <p role="alert">Couldn’t load passkeys.</p>
-      ) : keys.data?.length ? (
-        <ul>
-          {keys.data.map((key) => (
-            <li key={key.id}>
-              {key.name || "Passkey"} ·{" "}
-              {new Date(key.createdAt).toLocaleDateString()}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>No passkeys registered.</p>
-      )}
-      <Action
-        label="Add a passkey"
-        run={() => authClient.passkey.addPasskey()}
-        onSuccess={() => {
-          void keys.refetch();
-          setMessage("Passkey added.");
-        }}
-      />
+      <PasskeySettings />
       <h2>Sessions ({sessionCount})</h2>
       <Action
         label="Sign out other sessions"
@@ -63,7 +37,6 @@ export function SecuritySettings({
         onSuccess={() => window.location.reload()}
       />
       <SignOut callbackURL={signOutURL} />
-      <p role="status">{message}</p>
     </>
   );
 }

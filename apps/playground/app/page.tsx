@@ -24,7 +24,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
   return (
     <>
       {registered === "1" && <p role="status">Account created. You can sign in now.</p>}
-      {googleEnabled && <Login callbackURL="/account" passkeys={false} />}
+      <Login callbackURL="/account" google={googleEnabled} passkeys />
       <EmailPasswordForm
         callbackURL="/account"
         allowRegistration={false}

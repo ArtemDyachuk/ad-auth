@@ -26,6 +26,7 @@ export function TotpSettings({
   const [active, setActive] = useState(enabled);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [setupOpen, setSetupOpen] = useState(false);
 
   async function enable(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,6 +66,7 @@ export function TotpSettings({
       setActive(true);
       setBackupCodes(enrollment?.backupCodes ?? []);
       setEnrollment(null);
+      setSetupOpen(false);
       setNotice("Authenticator app is on. Store the backup codes somewhere safe.");
     } catch {
       setError("Could not verify that code.");
@@ -136,11 +138,22 @@ export function TotpSettings({
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
 
-      {!active && !enrollment ? (
-        <form method="post" onSubmit={enable}>
+      {!active && !enrollment && !setupOpen ? (
+        <p>
+          <button type="button" onClick={() => { setSetupOpen(true); setError(""); setNotice(""); }}>
+            Set up authenticator
+          </button>
+        </p>
+      ) : null}
+
+      {!active && !enrollment && setupOpen ? (
+        <form method="post" autoComplete="off" onSubmit={enable}>
           <HiddenUsername email={email} />
           <PasswordField current />
-          <button type="submit" disabled={busy}>{busy ? "Working…" : "Set up authenticator"}</button>
+          <button type="submit" disabled={busy}>{busy ? "Working…" : "Continue"}</button>
+          <button type="button" disabled={busy} onClick={() => { setSetupOpen(false); setError(""); }}>
+            Cancel
+          </button>
         </form>
       ) : null}
 

@@ -84,6 +84,26 @@ export function createAuth(
   const restrictSignUp = typeof config.allowSignUp === "function";
   const created: { auth?: Auth } = {};
 
+  async function remainingSignInMethods(
+    ctx: {
+      context: {
+        adapter: { findMany: (input: { model: string; where: { field: string; value: string }[] }) => Promise<{ id: string }[]> };
+        internalAdapter: { findAccounts: (userId: string) => Promise<{ id: string }[]> };
+      };
+    },
+    userId: string,
+    ignore: { accountId?: string; passkeyId?: string } = {},
+  ) {
+    const accounts = await ctx.context.internalAdapter.findAccounts(userId);
+    const remainingAccounts = accounts.filter((account) => account.id !== ignore.accountId).length;
+    if (config.passkeys === false) return remainingAccounts;
+    const passkeys = await ctx.context.adapter.findMany({
+      model: "passkey",
+      where: [{ field: "userId", value: userId }],
+    });
+    return remainingAccounts + passkeys.filter((passkey) => passkey.id !== ignore.passkeyId).length;
+  }
+
   async function assertSignUpAllowed(value: unknown) {
     if (!restrictSignUp) return;
     const allowed = typeof value === "string" && await config.allowSignUp!(value);
@@ -152,13 +172,21 @@ export function createAuth(
         beforeDelete: config.beforeDeleteAccount
           ? async (user) => { await config.beforeDeleteAccount!({ id: user.id, email: user.email }); }
           : undefined,
-        afterDelete: config.totp && config.deleteAccount
+        afterDelete: config.deleteAccount
           ? async (user) => {
               const context = await created.auth!.$context;
-              await context.adapter.deleteMany({
-                model: "twoFactor",
-                where: [{ field: "userId", value: user.id }],
-              });
+              if (config.totp) {
+                await context.adapter.deleteMany({
+                  model: "twoFactor",
+                  where: [{ field: "userId", value: user.id }],
+                });
+              }
+              if (config.passkeys !== false) {
+                await context.adapter.deleteMany({
+                  model: "passkey",
+                  where: [{ field: "userId", value: user.id }],
+                });
+              }
             }
           : undefined,
       },
@@ -274,6 +302,21 @@ export function createAuth(
             throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
           }
         }
+        if (ctx.path === "/unlink-account") {
+          const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+          const accountId = typeof ctx.body?.accountId === "string" ? ctx.body.accountId : "";
+          if (session && accountId && await remainingSignInMethods(ctx, session.user.id, { accountId }) < 1) {
+            throw APIError.fromStatus("BAD_REQUEST", { message: "Keep at least one sign-in method." });
+          }
+        }
+        if (config.passkeys !== false && ctx.path === "/passkey/delete-passkey") {
+          await freshSessionMiddleware(ctx);
+          const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+          const passkeyId = typeof ctx.body?.id === "string" ? ctx.body.id : "";
+          if (session && passkeyId && await remainingSignInMethods(ctx, session.user.id, { passkeyId }) < 1) {
+            throw APIError.fromStatus("BAD_REQUEST", { message: "Keep at least one sign-in method." });
+          }
+        }
         if (config.totp && (ctx.path === "/two-factor/send-otp" || ctx.path === "/two-factor/verify-otp")) {
           throw APIError.fromStatus("BAD_REQUEST", { message: "Email codes are not enabled." });
         }
@@ -354,7 +397,13 @@ export function createAuth(
       : {},
     account: {
       encryptOAuthTokens: true,
-      accountLinking: { enabled: true, disableImplicitLinking: true },
+      accountLinking: {
+        enabled: true,
+        disableImplicitLinking: true,
+        // Passkeys are not Better Auth accounts, so last-account checks would
+        // otherwise block unlinking Google when a passkey is the remaining method.
+        allowUnlinkingAll: config.passkeys !== false,
+      },
     },
     session: { expiresIn: 7 * 86400, updateAge: 86400, freshAge: 15 * 60 },
     advanced: ipAddress ? { ipAddress } : undefined,

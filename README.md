@@ -66,4 +66,6 @@ Omit `email` to disable email-dependent features. The `notifications` flag enabl
 
 Google remains optional. Read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the consuming application and pass both as `google: { clientId, clientSecret }`. Register that application's `/api/auth/callback/google` with Google. A first Google sign-in creates an account when `allowSignUp` accepts the address. Linking Google to an existing account stays explicit: the user signs in, then links Google from security settings. Google-only accounts can add a password later.
 
+Passkeys remain optional. Pass `passkeys: true` to offer them. New accounts still start with email or Google. After sign-in, the user can add a passkey and later sign in with it. Passkey sign-in requires user verification and does not start a TOTP challenge.
+
 ad-auth is available on npm under the `@ad-auth` scope. See the [pinned install and integration guide](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md).

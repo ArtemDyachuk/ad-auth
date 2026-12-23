@@ -58,7 +58,7 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
         ? (email) => isEmailListed(email, process.env.ALLOWED_EMAILS)
         : undefined,
       google: googleEnabled ? google : undefined,
-      passkeys: false,
+      passkeys: true,
       totp: true,
       deleteAccount: true,
       clientIp: process.env.VERCEL ? "vercel" : undefined,

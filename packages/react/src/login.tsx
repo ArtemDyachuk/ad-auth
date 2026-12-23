@@ -1,6 +1,7 @@
 "use client";
 import { authClient } from "./client";
 import { Action } from "./action";
+import { PasskeySignIn } from "./passkey-sign-in";
 
 export function Login({
   callbackURL,
@@ -25,13 +26,7 @@ export function Login({
           }
         />
       )}
-      {passkeys && (
-        <Action
-          label="Sign in with a passkey"
-          run={() => authClient.signIn.passkey()}
-          onSuccess={() => window.location.assign(callbackURL)}
-        />
-      )}
+      {passkeys && <PasskeySignIn callbackURL={callbackURL} />}
     </>
   );
 }

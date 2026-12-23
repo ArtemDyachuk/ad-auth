@@ -9,6 +9,8 @@ export { ChangeEmailForm, ChangePasswordForm, DeleteAccountForm, ProfileForm } f
 export { ActiveSessions } from "./active-sessions";
 
 export { RegistrationEmailForm, RegistrationPasswordForm } from "./registration";
+export { PasskeySignIn } from "./passkey-sign-in";
+export { PasskeySettings } from "./passkey-settings";
 export { TotpSettings } from "./totp-settings";
 export { TotpChallengeForm } from "./totp-challenge";
 export { HiddenUsername, TotpCodeField, TotpQrCode } from "./totp-fields";
