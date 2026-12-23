@@ -27,7 +27,7 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` in `apps/playground/.env.local`. Restart `
 Install the published packages from npm and commit the consuming app’s lockfile.
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.5 @ad-auth/nextjs@0.1.5 @ad-auth/react@0.1.5 @ad-auth/email@0.1.5
+npm install --save-exact @ad-auth/server@0.1.6 @ad-auth/nextjs@0.1.6 @ad-auth/react@0.1.6 @ad-auth/email@0.1.6
 ```
 
 The packages ship TypeScript source. Set `moduleResolution: "bundler"`, `allowImportingTsExtensions: true`, and `noEmit: true` in TypeScript, then copy the `transpilePackages` list from the [playground Next.js config](../apps/playground/next.config.mjs). The Next.js adapter accepts Next.js 16.2 or later within major version 16. Use a supported patch release for deployment.
