@@ -54,6 +54,7 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
         : undefined,
       passkeys: false,
       deleteAccount: true,
+      clientIp: process.env.VERCEL ? "vercel" : undefined,
       email: emailEnabled
         ? {
             deliver: createAuthEmailDelivery(createResendDelivery({

@@ -37,6 +37,23 @@ export function passwordIssue(password: string, email?: string | null): string |
   return null;
 }
 
+export type ClientIpHeaders = {
+  ipAddressHeaders?: string[];
+  trustedProxies?: string[];
+};
+
+/** `"vercel"` trusts only the client IP header Vercel overwrites on every request. */
+export type ClientIpConfig = "vercel" | ClientIpHeaders;
+
+export function resolveClientIp(
+  clientIp?: ClientIpConfig,
+  vercel = process.env.VERCEL,
+): ClientIpHeaders | undefined {
+  const selected = clientIp ?? (vercel ? "vercel" : undefined);
+  if (selected === "vercel") return { ipAddressHeaders: ["x-vercel-forwarded-for"] };
+  return selected;
+}
+
 export interface AuthConfig {
   appName: string;
   origin: string;
@@ -49,7 +66,7 @@ export interface AuthConfig {
   deleteAccount?: boolean;
   beforeDeleteAccount?: (user: { id: string; email: string }) => Promise<void>;
   redactSessionTokens?: boolean;
-  clientIp?: { ipAddressHeaders?: string[]; trustedProxies?: string[] };
+  clientIp?: ClientIpConfig;
   email?: {
     deliver: AuthEmailDelivery;
     registrationPath?: string;
@@ -77,6 +94,9 @@ export function validateConfig(config: AuthConfig) {
   }
   if (config.allowSignUp !== undefined && typeof config.allowSignUp !== "function") {
     throw new Error("allowSignUp must be a function");
+  }
+  if (typeof config.clientIp === "string" && config.clientIp !== "vercel") {
+    throw new Error('clientIp must be "vercel" or a proxy header configuration');
   }
   if (config.beforeDeleteAccount !== undefined && typeof config.beforeDeleteAccount !== "function") {
     throw new Error("beforeDeleteAccount must be a function");

@@ -4,12 +4,12 @@ import { verifyJWT } from "better-auth/crypto";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { passkey } from "@better-auth/passkey";
 import type { MongoClient } from "mongodb";
-import { passwordIssue, validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
+import { passwordIssue, resolveClientIp, validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
 import { consumeRegistration, emailRegistration } from "./registration.ts";
 
-export type { AllowSignUp, AuthConfig, AuthEmailDelivery, AuthEmailMessage } from "@ad-auth/core";
-export { isEmailListed, parseEmailList, passwordIssue } from "@ad-auth/core";
+export type { AllowSignUp, AuthConfig, AuthEmailDelivery, AuthEmailMessage, ClientIpConfig } from "@ad-auth/core";
+export { isEmailListed, parseEmailList, passwordIssue, resolveClientIp } from "@ad-auth/core";
 export { createAuthEmailDelivery } from "./email.ts";
 
 function withoutToken(value: object) {
@@ -29,6 +29,7 @@ export function createAuth(
 ) {
   const { hostname, origin } = validateConfig(config);
   const { email } = config;
+  const ipAddress = resolveClientIp(config.clientIp);
   const registrationURL = email?.registrationPath ? new URL(email.registrationPath, origin) : undefined;
   if (registrationURL && (registrationURL.origin !== origin || !config.emailAndPassword)) {
     throw new Error("Email-first registration requires email/password auth and a same-origin setup page.");
@@ -251,7 +252,7 @@ export function createAuth(
       accountLinking: { enabled: true, disableImplicitLinking: true },
     },
     session: { expiresIn: 7 * 86400, updateAge: 86400, freshAge: 15 * 60 },
-    advanced: config.clientIp ? { ipAddress: config.clientIp } : undefined,
+    advanced: ipAddress ? { ipAddress } : undefined,
     rateLimit: {
       enabled: true,
       storage: "database",

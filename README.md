@@ -46,6 +46,7 @@ const auth = createAuth({
   emailAndPassword: true,
   passkeys: false,
   deleteAccount: true,
+  clientIp: process.env.VERCEL ? "vercel" : undefined,
   allowSignUp: (email) => isEmailListed(email, process.env.ALLOWED_EMAILS),
   email: {
     deliver: createAuthEmailDelivery(send, { accentColor: "#24558A" }),

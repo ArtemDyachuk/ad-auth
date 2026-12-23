@@ -6,6 +6,7 @@
 4. Browser session token redaction is enabled by default. In Next.js, use `revokeSessionById` from a Server Action to revoke a session without sending its token to browser code.
 5. Keep application-data cleanup in the consuming app. Pass `beforeDeleteAccount` to remove consumer records after password confirmation and before the Better Auth user is deleted.
 6. To close signup, pass `allowSignUp` from the consuming app. Keep the address list in that app. Omit the callback to leave signup open.
+7. On Vercel, pass `clientIp: "vercel"`. The library also selects that setting when `VERCEL` is set and `clientIp` is omitted. Other hosts must name the proxy header they overwrite, or list the trusted proxy addresses that append to `X-Forwarded-For`.
 
 ## Manual checks
 
@@ -24,7 +25,7 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` in `apps/playground/.env.local`. Restart `
 Install the published packages from npm and commit the consuming app’s lockfile.
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.4 @ad-auth/nextjs@0.1.4 @ad-auth/react@0.1.4 @ad-auth/email@0.1.4
+npm install --save-exact @ad-auth/server@0.1.5 @ad-auth/nextjs@0.1.5 @ad-auth/react@0.1.5 @ad-auth/email@0.1.5
 ```
 
 The packages ship TypeScript source. Set `moduleResolution: "bundler"`, `allowImportingTsExtensions: true`, and `noEmit: true` in TypeScript, then copy the `transpilePackages` list from the [playground Next.js config](../apps/playground/next.config.mjs). The Next.js adapter accepts Next.js 16.2 or later within major version 16. Use a supported patch release for deployment.
