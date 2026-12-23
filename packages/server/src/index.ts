@@ -42,12 +42,27 @@ export async function ensureAuthIndexes(db: Db) {
   }
 }
 
+function scheduleAuthIndexes(db: Db) {
+  // The Mongo adapter creates a non-unique twoFactor.userId index asynchronously.
+  // Recheck for a few seconds so that later create cannot leave both indexes in place.
+  void (async () => {
+    try {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        await ensureAuthIndexes(db);
+        if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 400));
+      }
+    } catch {
+      console.error("Authentication index setup failed.");
+    }
+  })();
+}
+
 export function mongoDatabase(
   client: MongoClient,
   { transaction = true } = {},
 ) {
   const db = client.db();
-  void ensureAuthIndexes(db).catch(() => console.error("Authentication index setup failed."));
+  scheduleAuthIndexes(db);
   return mongodbAdapter(db, { client, transaction });
 }
 

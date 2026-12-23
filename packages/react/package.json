@@ -1,6 +1,6 @@
 {
   "name": "@ad-auth/react",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
@@ -13,7 +13,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@ad-auth/core": "0.1.6",
+    "@ad-auth/core": "0.1.7",
     "@better-auth/passkey": "1.7.31",
     "better-auth": "1.7.31",
     "uqr": "0.1.3"
