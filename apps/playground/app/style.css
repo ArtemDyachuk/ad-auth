@@ -83,6 +83,21 @@ button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
+[aria-label="Authenticator QR code"] {
+  display: block;
+  width: 196px;
+  margin: 1rem 0;
+  background: white;
+}
+[aria-label="Authenticator QR code"] svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+form input[type="checkbox"] {
+  width: auto;
+  margin-right: 0.5rem;
+}
 [role="alert"] {
   color: #922921;
 }

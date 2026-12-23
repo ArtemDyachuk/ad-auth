@@ -3,24 +3,52 @@ import { APIError, createAuthMiddleware, freshSessionMiddleware, isAPIError } fr
 import { verifyJWT } from "better-auth/crypto";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { passkey } from "@better-auth/passkey";
-import type { MongoClient } from "mongodb";
+import { twoFactor } from "better-auth/plugins";
+import type { Db, MongoClient } from "mongodb";
 import { passwordIssue, resolveClientIp, validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
 import { consumeRegistration, emailRegistration } from "./registration.ts";
 
 export type { AllowSignUp, AuthConfig, AuthEmailDelivery, AuthEmailMessage, ClientIpConfig } from "@ad-auth/core";
-export { isEmailListed, parseEmailList, passwordIssue, resolveClientIp } from "@ad-auth/core";
+export { isEmailListed, parseEmailList, parseTotpUri, passwordIssue, resolveClientIp } from "@ad-auth/core";
 export { createAuthEmailDelivery } from "./email.ts";
 
 function withoutToken(value: object) {
   return { ...value, token: undefined };
 }
 
+function sameIndexKey(left: unknown, right: Record<string, number>) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+export async function ensureAuthIndexes(db: Db) {
+  const twoFactor = db.collection("twoFactor");
+  const userIdKey = { userId: 1 };
+  const indexes = await twoFactor.indexes().catch((error: { codeName?: string }) => {
+    if (error?.codeName === "NamespaceNotFound") return [];
+    throw error;
+  });
+  for (const index of indexes) {
+    if (index.name && index.name !== "_id_" && sameIndexKey(index.key, userIdKey) && index.unique !== true) {
+      await twoFactor.dropIndex(index.name);
+    }
+  }
+  const current = await twoFactor.indexes().catch((error: { codeName?: string }) => {
+    if (error?.codeName === "NamespaceNotFound") return [];
+    throw error;
+  });
+  if (!current.some((index) => sameIndexKey(index.key, userIdKey) && index.unique === true)) {
+    await twoFactor.createIndex(userIdKey, { unique: true, name: "twoFactor_userId_uidx" });
+  }
+}
+
 export function mongoDatabase(
   client: MongoClient,
   { transaction = true } = {},
 ) {
-  return mongodbAdapter(client.db(), { client, transaction });
+  const db = client.db();
+  void ensureAuthIndexes(db).catch(() => console.error("Authentication index setup failed."));
+  return mongodbAdapter(db, { client, transaction });
 }
 
 export function createAuth(
@@ -38,6 +66,7 @@ export function createAuth(
   const bindPasswordReset = Boolean(config.emailAndPassword && email?.passwordReset && email.changeEmail);
   const previousAddresses = new WeakMap<object, string>();
   const restrictSignUp = typeof config.allowSignUp === "function";
+  const created: { auth?: Auth } = {};
 
   async function assertSignUpAllowed(value: unknown) {
     if (!restrictSignUp) return;
@@ -65,7 +94,7 @@ export function createAuth(
     else await task;
   }
 
-  return betterAuth({
+  const auth = betterAuth({
     appName: config.appName,
     baseURL: origin,
     secret: config.secret,
@@ -106,6 +135,15 @@ export function createAuth(
         enabled: config.deleteAccount ?? false,
         beforeDelete: config.beforeDeleteAccount
           ? async (user) => { await config.beforeDeleteAccount!({ id: user.id, email: user.email }); }
+          : undefined,
+        afterDelete: config.totp && config.deleteAccount
+          ? async (user) => {
+              const context = await created.auth!.$context;
+              await context.adapter.deleteMany({
+                model: "twoFactor",
+                where: [{ field: "userId", value: user.id }],
+              });
+            }
           : undefined,
       },
     },
@@ -210,6 +248,13 @@ export function createAuth(
         if (ctx.path === "/delete-user" && config.deleteAccount && !ctx.body?.password) {
           throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
         }
+        if (config.totp && (ctx.path === "/two-factor/send-otp" || ctx.path === "/two-factor/verify-otp")) {
+          throw APIError.fromStatus("BAD_REQUEST", { message: "Email codes are not enabled." });
+        }
+        if (config.totp && ctx.path === "/two-factor/enable" && ctx.body && typeof ctx.body === "object") {
+          ctx.body.method = "totp";
+          delete ctx.body.issuer;
+        }
         if (ctx.path === "/sign-up/email" && registrationURL) {
           if (ctx.headers?.get("x-registration-token")?.length !== 40) {
             throw APIError.fromStatus("BAD_REQUEST", { message: "This link is invalid or expired. Request another link." });
@@ -240,7 +285,14 @@ export function createAuth(
               && "session" in result && result.session && typeof result.session === "object") {
               return ctx.json({ ...result, session: withoutToken(result.session) });
             }
-            if (["/sign-in/email", "/sign-in/social", "/sign-up/email", "/change-password"].includes(ctx.path)) {
+            if ([
+              "/sign-in/email",
+              "/sign-in/social",
+              "/sign-up/email",
+              "/change-password",
+              "/two-factor/verify-totp",
+              "/two-factor/verify-backup-code",
+            ].includes(ctx.path)) {
               return ctx.json(withoutToken(result));
             }
           })
@@ -281,8 +333,12 @@ export function createAuth(
             },
           }),
         ]),
+      ...(config.totp ? [twoFactor({ issuer: config.appName })] : []),
     ],
   });
+
+  created.auth = auth;
+  return auth;
 }
 
 export type Auth = ReturnType<typeof createAuth>;

@@ -63,6 +63,7 @@ export interface AuthConfig {
   allowSignUp?: AllowSignUp;
   google?: { clientId: string; clientSecret: string };
   passkeys?: boolean;
+  totp?: boolean;
   deleteAccount?: boolean;
   beforeDeleteAccount?: (user: { id: string; email: string }) => Promise<void>;
   redactSessionTokens?: boolean;
@@ -107,5 +108,29 @@ export function validateConfig(config: AuthConfig) {
   ) {
     throw new Error("Google requires both a client ID and a client secret");
   }
+  if (config.totp && !config.emailAndPassword) {
+    throw new Error("TOTP currently requires email and password.");
+  }
   return url;
+}
+
+export type TotpSetup = {
+  uri: string;
+  secret: string;
+  issuer: string;
+  account: string;
+};
+
+export function parseTotpUri(uri: string): TotpSetup {
+  const url = new URL(uri);
+  if (url.protocol !== "otpauth:" || url.hostname !== "totp") {
+    throw new Error("Expected an otpauth TOTP URI.");
+  }
+  const secret = url.searchParams.get("secret")?.replace(/\s+/g, "") ?? "";
+  if (!secret) throw new Error("TOTP URI is missing a secret.");
+  const label = decodeURIComponent(url.pathname.replace(/^\//, ""));
+  const separator = label.indexOf(":");
+  const issuer = url.searchParams.get("issuer") || (separator === -1 ? "" : label.slice(0, separator));
+  const account = separator === -1 ? label : label.slice(separator + 1);
+  return { uri, secret, issuer, account };
 }

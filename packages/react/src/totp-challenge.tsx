@@ -1,0 +1,78 @@
+"use client";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { authClient } from "./client";
+import { HiddenUsername, TotpCodeField } from "./totp-fields";
+import { readTwoFactorEmail, subscribeTwoFactorEmail } from "./totp.ts";
+
+export function TotpChallengeForm({
+  callbackURL,
+  email,
+}: {
+  callbackURL: string;
+  email?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [backup, setBackup] = useState(false);
+  const storedEmail = useSyncExternalStore(subscribeTwoFactorEmail, readTwoFactorEmail, () => "");
+  const username = email || storedEmail;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const code = String(fields.get("code")).replace(/\s+/g, "");
+    const trustDevice = fields.get("trustDevice") === "on";
+    setBusy(true);
+    setError("");
+    try {
+      const result = backup
+        ? await authClient.twoFactor.verifyBackupCode({ code, trustDevice })
+        : await authClient.twoFactor.verifyTotp({ code, trustDevice });
+      if (result.error) {
+        setError(result.error.message || "That code did not match. Try again.");
+        return;
+      }
+      window.location.replace(callbackURL);
+    } catch {
+      setError("Could not verify that code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form method="post" onSubmit={submit}>
+      <HiddenUsername email={username} />
+      {backup ? (
+        <label>
+          Backup code
+          <input
+            name="code"
+            type="text"
+            autoComplete="off"
+            autoFocus
+            required
+          />
+        </label>
+      ) : (
+        <TotpCodeField autoFocus />
+      )}
+      <label>
+        <input name="trustDevice" type="checkbox" />
+        Trust this device for 30 days
+      </label>
+      <button type="submit" disabled={busy}>{busy ? "Working…" : "Continue"}</button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setBackup(!backup);
+          setError("");
+        }}
+      >
+        {backup ? "Use an authenticator code" : "Use a backup code"}
+      </button>
+      {error ? <p role="alert">{error}</p> : null}
+    </form>
+  );
+}

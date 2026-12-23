@@ -1,4 +1,4 @@
-import { ChangePasswordForm } from "@ad-auth/react";
+import { ChangePasswordForm, TotpSettings } from "@ad-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { missingAuthSettings, requireUser } from "../../auth";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AccountSecurity() {
   if (missingAuthSettings.length) redirect("/");
-  await requireUser();
+  const user = await requireUser();
   return (
     <>
       <h1>Security settings</h1>
@@ -16,6 +16,10 @@ export default async function AccountSecurity() {
         <h2>Change password</h2>
         <ChangePasswordForm />
       </section>
+      <TotpSettings
+        enabled={Boolean("twoFactorEnabled" in user && user.twoFactorEnabled)}
+        email={user.email}
+      />
     </>
   );
 }

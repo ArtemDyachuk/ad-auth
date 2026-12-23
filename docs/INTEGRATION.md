@@ -7,6 +7,7 @@
 5. Keep application-data cleanup in the consuming app. Pass `beforeDeleteAccount` to remove consumer records after password confirmation and before the Better Auth user is deleted.
 6. To close signup, pass `allowSignUp` from the consuming app. Keep the address list in that app. Omit the callback to leave signup open.
 7. On Vercel, pass `clientIp: "vercel"`. The library also selects that setting when `VERCEL` is set and `clientIp` is omitted. Other hosts must name the proxy header they overwrite, or list the trusted proxy addresses that append to `X-Forwarded-For`.
+8. Pass `totp: true` to offer authenticator-app sign-in. After a password sign-in, send `twoFactorRedirect` responses to a public challenge page. Render the QR code in the browser and keep a single `autocomplete="one-time-code"` field. `mongoDatabase` creates a unique `twoFactor.userId` index.
 
 ## Manual checks
 
@@ -19,6 +20,7 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` in `apps/playground/.env.local`. Restart `
 - [ ] Change the password in **Security settings**. Check the notice in your inbox, verify the current session stays active, and verify other sessions have been revoked.
 - [ ] Request a password reset and complete it from the email link. Attempt to use that link again and confirm previous sessions require sign-in.
 - [ ] Delete a test account from **Account settings**. Confirm a wrong password fails, then delete with the current password. Confirm the deleted credentials fail, then register the same email again. Expect no deletion email.
+- [ ] In **Security settings**, enable the authenticator with the current password. Scan the QR code or copy the setup key into 1Password, confirm a current code, and save the backup codes. Sign out, sign in, and confirm 1Password can fill the authenticator code. Try a backup code on a later sign-in. Turn the authenticator off with the current password.
 
 ## Install a pinned build
 

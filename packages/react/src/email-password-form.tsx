@@ -1,14 +1,17 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { authClient } from "./client";
+import { isTwoFactorRedirect, rememberTwoFactorEmail } from "./totp.ts";
 
 export function EmailPasswordForm({
   callbackURL,
+  twoFactorURL = "/two-factor",
   verificationURL,
   allowRegistration = true,
   requireVerifiedEmail = false,
 }: {
   callbackURL: string;
+  twoFactorURL?: string;
   verificationURL?: string;
   allowRegistration?: boolean;
   requireVerifiedEmail?: boolean;
@@ -52,6 +55,9 @@ export function EmailPasswordForm({
         setNotice(requireVerifiedEmail
           ? "If registration can proceed, check your inbox to verify your email before signing in."
           : "You can now try signing in with your email and password.");
+      } else if (isTwoFactorRedirect(result.data)) {
+        rememberTwoFactorEmail(email);
+        window.location.replace(twoFactorURL);
       } else {
         window.location.replace(callbackURL);
       }

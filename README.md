@@ -45,6 +45,7 @@ const auth = createAuth({
   secret: authSecret,
   emailAndPassword: true,
   passkeys: false,
+  totp: true,
   deleteAccount: true,
   clientIp: process.env.VERCEL ? "vercel" : undefined,
   allowSignUp: (email) => isEmailListed(email, process.env.ALLOWED_EMAILS),
