@@ -64,9 +64,10 @@ export function PasswordField({ current = false }: { current?: boolean }) {
         type="password"
         autoComplete={current ? "current-password" : "new-password"}
         minLength={current ? undefined : 8}
-        maxLength={128}
+        maxLength={current ? 128 : 64}
         required
       />
+      {!current ? <span>8 to 64 characters, with a letter and a number.</span> : null}
     </label>
   );
 }

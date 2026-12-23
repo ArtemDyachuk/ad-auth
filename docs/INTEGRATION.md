@@ -4,7 +4,7 @@
 2. Mount the exported GET and POST handlers at `/api/auth/[...all]` in a Next.js Node runtime. Use `requireUser()` or `requireSession()` in protected pages and `getSession()` in APIs. Scope application data to the authenticated user's internal ID.
 3. Compose `createAuthEmailDelivery` with `createResendDelivery`. Configure optional branding on the auth template renderer. Use fixed same-origin paths in email callbacks. Keep credentials, destinations, and email contents out of public mail-sending APIs.
 4. Browser session token redaction is enabled by default. In Next.js, use `revokeSessionById` from a Server Action to revoke a session without sending its token to browser code.
-5. Keep application-data cleanup in the consuming app. The built-in deletion flow handles the Better Auth user and account/session records after password confirmation.
+5. Keep application-data cleanup in the consuming app. Pass `beforeDeleteAccount` to remove consumer records after password confirmation and before the Better Auth user is deleted.
 6. To close signup, pass `allowSignUp` from the consuming app. Keep the address list in that app. Omit the callback to leave signup open.
 
 ## Manual checks

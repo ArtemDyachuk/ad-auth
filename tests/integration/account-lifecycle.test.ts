@@ -5,8 +5,8 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { createAuth, type AuthEmailMessage } from "@ad-auth/server";
 
 const origin = "http://localhost:3000";
-const password = "original-test-password";
-const newPassword = "replacement-test-password";
+const password = "original-test-password1";
+const newPassword = "replacement-test-password1";
 const email = "reader@example.org";
 
 function fixture(verification: "required" | "optional" = "required", redactSessionTokens = false, registrationPath?: string) {
@@ -408,4 +408,52 @@ test("verified address changes invalidate old reset links without affecting othe
   assert.equal((await call("reset-password", { token, newPassword })).status, 200);
   assert.equal(await read(cookie), null);
   assert.ok(await signIn(newEmail, newPassword));
+});
+
+test("new passwords need a letter, a number, and must not match the email", async () => {
+  for (const weak of ["password", "12345678", "reader1@example.org", `a1${"x".repeat(63)}`]) {
+    const { call } = fixture("optional");
+    assert.equal((await call("sign-up/email", {
+      name: "Reader",
+      email: "reader1@example.org",
+      password: weak,
+    })).status, 400);
+  }
+  {
+    const { call } = fixture("optional");
+    assert.equal((await call("sign-up/email", {
+      name: "Reader",
+      email: "reader12@example.org",
+      password: "reader12",
+    })).status, 400);
+  }
+  const { call } = fixture("optional");
+  assert.equal((await call("sign-up/email", { name: "Reader", email, password })).status, 200);
+});
+
+test("beforeDeleteAccount runs after password confirmation", async () => {
+  const deleted: string[] = [];
+  const auth = createAuth({
+    appName: "Test app",
+    origin,
+    secret: randomBytes(32).toString("hex"),
+    emailAndPassword: true,
+    passkeys: false,
+    deleteAccount: true,
+    beforeDeleteAccount: async (user) => { deleted.push(user.id); },
+  }, memoryAdapter({ user: [], account: [], session: [], verification: [], rateLimit: [] }));
+
+  const call = (path: string, body?: object, cookie = "") => auth.handler(new Request(origin + "/api/auth/" + path, {
+    method: "POST",
+    headers: { origin, cookie, "content-type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  }));
+
+  assert.equal((await call("sign-up/email", { email, name: "Test reader", password })).status, 200);
+  const signedIn = await call("sign-in/email", { email, password });
+  const cookie = signedIn.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
+  assert.equal((await call("delete-user", { password: "wrong-password1" }, cookie)).status, 400);
+  assert.deepEqual(deleted, []);
+  assert.equal((await call("delete-user", { password }, cookie)).status, 200);
+  assert.equal(deleted.length, 1);
 });

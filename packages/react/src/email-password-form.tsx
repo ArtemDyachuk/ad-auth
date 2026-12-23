@@ -83,7 +83,7 @@ export function EmailPasswordForm({
             type="password"
             autoComplete={registering ? "new-password" : "current-password"}
             minLength={registering ? 8 : undefined}
-            maxLength={128}
+            maxLength={registering ? 64 : 128}
             required
           />
         </label>

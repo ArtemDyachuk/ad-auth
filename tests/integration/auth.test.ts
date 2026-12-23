@@ -46,7 +46,7 @@ test("reject invalid deployment settings", () => {
 
 test("email-only registration, login, persistent session, and logout", async () => {
   const auth = fixture({ ...baseConfig, emailAndPassword: true, passkeys: false });
-  const credentials = { email: "reader@example.org", password: "example-password" };
+  const credentials = { email: "reader@example.org", password: "example-password1" };
   const post = (path: string, body: object, cookie = "") =>
     auth.handler(
       new Request(`${baseConfig.origin}/api/auth/${path}`, {
@@ -106,15 +106,15 @@ test("allowSignUp blocks new accounts and email changes, and leaves sign-in open
   assert.equal((await post("sign-up/email", {
     email: "stranger@example.org",
     name: "Stranger",
-    password: "example-password",
+    password: "example-password1",
   })).status, 403);
   assert.equal((await post("sign-up/email", {
     email: allowed,
     name: "Reader",
-    password: "example-password",
+    password: "example-password1",
   })).status, 200);
 
-  const login = await post("sign-in/email", { email: allowed, password: "example-password" });
+  const login = await post("sign-in/email", { email: allowed, password: "example-password1" });
   assert.equal(login.status, 200);
   const cookie = login.headers.getSetCookie().find((value) => value.includes("session_token="))?.split(";")[0];
   assert.ok(cookie);

@@ -35,7 +35,7 @@ test("passes a Better Auth verification link and both email formats through the 
   const response = await auth.handler(new Request(`${origin}/api/auth/sign-up/email`, {
     method: "POST",
     headers: { origin, "content-type": "application/json" },
-    body: JSON.stringify({ name: "Test reader", email: recipient, password: "example-password", callbackURL: "/verify-email" }),
+    body: JSON.stringify({ name: "Test reader", email: recipient, password: "example-password1", callbackURL: "/verify-email" }),
   }));
   assert.equal(response.status, 200);
   assert.equal(sent.length, 1);
@@ -73,7 +73,7 @@ test("Resend failures expose only a sanitized error, and recovery remains generi
     headers: { origin, "content-type": "application/json" },
     body: JSON.stringify(body),
   }));
-  assert.equal((await post("sign-up/email", { name: "Test", email: recipient, password: "example-password" })).status, 200);
+  assert.equal((await post("sign-up/email", { name: "Test", email: recipient, password: "example-password1" })).status, 200);
   const known = await post("request-password-reset", { email: recipient });
   const unknown = await post("request-password-reset", { email: "missing@example.org" });
   assert.equal(known.status, 200);

@@ -4,12 +4,12 @@ import { verifyJWT } from "better-auth/crypto";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { passkey } from "@better-auth/passkey";
 import type { MongoClient } from "mongodb";
-import { validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
+import { passwordIssue, validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
 import { consumeRegistration, emailRegistration } from "./registration.ts";
 
 export type { AllowSignUp, AuthConfig, AuthEmailDelivery, AuthEmailMessage } from "@ad-auth/core";
-export { isEmailListed, parseEmailList } from "@ad-auth/core";
+export { isEmailListed, parseEmailList, passwordIssue } from "@ad-auth/core";
 export { createAuthEmailDelivery } from "./email.ts";
 
 function withoutToken(value: object) {
@@ -44,6 +44,14 @@ export function createAuth(
     if (!allowed) {
       throw APIError.fromStatus("FORBIDDEN", { message: "Unable to create this account." });
     }
+  }
+
+  function assertPassword(password: unknown, email?: string | null) {
+    if (typeof password !== "string") {
+      throw APIError.fromStatus("BAD_REQUEST", { message: "Use 8 to 64 characters." });
+    }
+    const issue = passwordIssue(password, email);
+    if (issue) throw APIError.fromStatus("BAD_REQUEST", { message: issue });
   }
 
   async function deliver(to: string, content: AuthEmailContent) {
@@ -93,7 +101,12 @@ export function createAuth(
       : undefined,
     user: {
       changeEmail: { enabled: email?.changeEmail ?? false },
-      deleteUser: { enabled: config.deleteAccount ?? false },
+      deleteUser: {
+        enabled: config.deleteAccount ?? false,
+        beforeDelete: config.beforeDeleteAccount
+          ? async (user) => { await config.beforeDeleteAccount!({ id: user.id, email: user.email }); }
+          : undefined,
+      },
     },
     databaseHooks: email?.changeEmail || registrationURL || restrictSignUp
       ? {
@@ -180,6 +193,18 @@ export function createAuth(
         }
         if (ctx.path === "/sign-up/email") {
           await assertSignUpAllowed(ctx.body?.email);
+          assertPassword(ctx.body?.password, typeof ctx.body?.email === "string" ? ctx.body.email : null);
+        }
+        if (ctx.path === "/change-password") {
+          assertPassword(ctx.body?.newPassword, ctx.context.session?.user.email);
+        }
+        if (ctx.path === "/reset-password") {
+          const token = typeof ctx.body?.token === "string" ? ctx.body.token : "";
+          const pending = token
+            ? await ctx.context.internalAdapter.findVerificationValue("reset-password:" + token)
+            : null;
+          const user = pending ? await ctx.context.internalAdapter.findUserById(pending.value) : null;
+          assertPassword(ctx.body?.newPassword, user?.email);
         }
         if (ctx.path === "/delete-user" && config.deleteAccount && !ctx.body?.password) {
           throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
@@ -187,10 +212,6 @@ export function createAuth(
         if (ctx.path === "/sign-up/email" && registrationURL) {
           if (ctx.headers?.get("x-registration-token")?.length !== 40) {
             throw APIError.fromStatus("BAD_REQUEST", { message: "This link is invalid or expired. Request another link." });
-          }
-          const password = ctx.body?.password;
-          if (typeof password !== "string" || password.length < 8 || password.length > 128) {
-            throw APIError.fromStatus("BAD_REQUEST", { message: "Use a password of 8 to 128 characters." });
           }
         }
         if (ctx.path === "/sign-up/email" || ctx.path === "/update-user") {

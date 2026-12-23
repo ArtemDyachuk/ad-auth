@@ -24,6 +24,19 @@ export function isEmailListed(
   return Boolean(normalized) && parseEmailList(list).includes(normalized);
 }
 
+export function passwordIssue(password: string, email?: string | null): string | null {
+  if (password.length < 8 || password.length > 64) return "Use 8 to 64 characters.";
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return "Use at least one letter and one number.";
+  }
+  const normalized = password.trim().toLowerCase();
+  const address = (email ?? "").trim().toLowerCase();
+  if (address && (normalized === address || normalized === address.split("@")[0])) {
+    return "Choose a password that is not your email.";
+  }
+  return null;
+}
+
 export interface AuthConfig {
   appName: string;
   origin: string;
@@ -34,6 +47,7 @@ export interface AuthConfig {
   google?: { clientId: string; clientSecret: string };
   passkeys?: boolean;
   deleteAccount?: boolean;
+  beforeDeleteAccount?: (user: { id: string; email: string }) => Promise<void>;
   redactSessionTokens?: boolean;
   clientIp?: { ipAddressHeaders?: string[]; trustedProxies?: string[] };
   email?: {
@@ -63,6 +77,9 @@ export function validateConfig(config: AuthConfig) {
   }
   if (config.allowSignUp !== undefined && typeof config.allowSignUp !== "function") {
     throw new Error("allowSignUp must be a function");
+  }
+  if (config.beforeDeleteAccount !== undefined && typeof config.beforeDeleteAccount !== "function") {
+    throw new Error("beforeDeleteAccount must be a function");
   }
   if (
     config.google &&
