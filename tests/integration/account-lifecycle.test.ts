@@ -323,6 +323,34 @@ test("deletion invalidates all sessions and allows a new identity at the same ad
   assert.equal((await read(replacement))?.user.emailVerified, false);
 });
 
+test("closed signup keeps registration generic and does not mail a rejected address", async () => {
+  const messages: AuthEmailMessage[] = [];
+  const auth = createAuth({
+    appName: "Test app",
+    origin,
+    secret: randomBytes(32).toString("hex"),
+    emailAndPassword: true,
+    passkeys: false,
+    allowSignUp: (address) => address === email,
+    email: {
+      deliver: async (message) => { messages.push(message); },
+      verification: "required",
+      registrationPath: "/register/password",
+    },
+  }, memoryAdapter({ user: [], account: [], session: [], verification: [], rateLimit: [] }));
+  const call = (path: string, body: object) => auth.handler(new Request(origin + "/api/auth/" + path, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }));
+
+  assert.equal((await call("registration/request", { email: "stranger@example.org" })).status, 200);
+  assert.equal(messages.length, 0);
+  assert.equal((await call("registration/request", { email })).status, 200);
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0]?.to, email);
+});
+
 test("email-first registration requires mailbox verification before password setup", async (t) => {
   const { call, messages, signIn, read } = fixture("required", true, "/register/password");
   const body = { email, name: "Reader", password };

@@ -35,7 +35,7 @@ Configure auth and compose the template renderer with your transport on the serv
 
 ```ts
 import { createResendDelivery } from "@ad-auth/email";
-import { createAuth, createAuthEmailDelivery, mongoDatabase } from "@ad-auth/server";
+import { createAuth, createAuthEmailDelivery, isEmailListed, mongoDatabase } from "@ad-auth/server";
 
 const send = createResendDelivery({ apiKey: resendApiKey, from: emailFrom });
 
@@ -46,6 +46,7 @@ const auth = createAuth({
   emailAndPassword: true,
   passkeys: false,
   deleteAccount: true,
+  allowSignUp: (email) => isEmailListed(email, process.env.ALLOWED_EMAILS),
   email: {
     deliver: createAuthEmailDelivery(send, { accentColor: "#24558A" }),
     verification: "required",
@@ -56,6 +57,8 @@ const auth = createAuth({
   },
 }, mongoDatabase(mongoClient));
 ```
+
+Omit `allowSignUp` to let any address create an account. When it is set, the consuming app supplies the rule and ad-auth applies it only when an account is created or an email is changed. Existing users can still sign in. Email-first registration keeps a generic success response and does not send mail to a rejected address. An empty `ALLOWED_EMAILS` list rejects every new account.
 
 Omit `email` to disable email-dependent features. The `notifications` flag enables password-change notices after changes and resets. Email changes require a recent sign-in and verification at the new address. Completion sends a security notice to the previous address. Use your host’s background task function for `waitUntil`, such as Next.js `after`. Auth responses stay generic if delivery fails. Monitor Resend for delivery and bounces. The generic `EmailDelivery` function can be replaced without changing the auth templates.
 

@@ -5,6 +5,7 @@
 3. Compose `createAuthEmailDelivery` with `createResendDelivery`. Configure optional branding on the auth template renderer. Use fixed same-origin paths in email callbacks. Keep credentials, destinations, and email contents out of public mail-sending APIs.
 4. Browser session token redaction is enabled by default. In Next.js, use `revokeSessionById` from a Server Action to revoke a session without sending its token to browser code.
 5. Keep application-data cleanup in the consuming app. The built-in deletion flow handles the Better Auth user and account/session records after password confirmation.
+6. To close signup, pass `allowSignUp` from the consuming app. Keep the address list in that app. Omit the callback to leave signup open.
 
 ## Manual checks
 

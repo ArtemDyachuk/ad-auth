@@ -2,7 +2,7 @@ import "server-only";
 import { MongoClient } from "mongodb";
 import { after } from "next/server";
 import { createResendDelivery } from "@ad-auth/email";
-import { createAuth, createAuthEmailDelivery, mongoDatabase, type Auth } from "@ad-auth/server";
+import { createAuth, createAuthEmailDelivery, isEmailListed, mongoDatabase, type Auth } from "@ad-auth/server";
 import { nextAuth } from "@ad-auth/nextjs";
 
 const env = {
@@ -49,6 +49,9 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
       secret: env.BETTER_AUTH_SECRET,
       emailAndPassword: true,
       disablePasswordRegistration: !emailEnabled,
+      allowSignUp: process.env.ALLOWED_EMAILS?.trim()
+        ? (email) => isEmailListed(email, process.env.ALLOWED_EMAILS)
+        : undefined,
       passkeys: false,
       deleteAccount: true,
       email: emailEnabled

@@ -11,6 +11,7 @@ const invalidLink = () => APIError.fromStatus("BAD_REQUEST", {
 export function emailRegistration(
   setupURL: URL,
   send: (email: string, url: string) => Promise<void>,
+  allowSignUp?: (email: string) => boolean | Promise<boolean>,
 ) {
   return {
     id: "email-registration",
@@ -21,7 +22,8 @@ export function emailRegistration(
       }, async (ctx) => {
         const email = ctx.body.email.toLowerCase();
         const adapter = ctx.context.internalAdapter;
-        if (!(await adapter.findUserByEmail(email))) {
+        const allowed = !allowSignUp || await allowSignUp(email);
+        if (allowed && !(await adapter.findUserByEmail(email))) {
           const token = generateRandomString(40, "a-z", "0-9");
           await adapter.createVerificationValue({
             identifier: identifier(token),

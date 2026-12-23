@@ -4,7 +4,7 @@ import test from "node:test";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { createAuth } from "@ad-auth/server";
+import { createAuth, isEmailListed } from "@ad-auth/server";
 
 const baseConfig = {
   appName: "Test",
@@ -39,6 +39,9 @@ test("reject invalid deployment settings", () => {
       createAuth({ ...config, ...overrides }, memoryAdapter({})),
     );
   }
+  assert.throws(() =>
+    createAuth({ ...config, allowSignUp: true as never }, memoryAdapter({})),
+  );
 });
 
 test("email-only registration, login, persistent session, and logout", async () => {
@@ -76,6 +79,47 @@ test("email-only registration, login, persistent session, and logout", async () 
 
   assert.equal((await post("sign-out", {}, cookie)).status, 200);
   assert.equal(await read(cookie), null);
+});
+
+test("allowSignUp blocks new accounts and email changes, and leaves sign-in open", async () => {
+  const allowed = "reader@example.org";
+  const auth = fixture({
+    ...baseConfig,
+    emailAndPassword: true,
+    passkeys: false,
+    allowSignUp: (email) => isEmailListed(email, allowed),
+    email: {
+      deliver: async () => {},
+      verification: "optional",
+      changeEmail: true,
+    },
+  });
+  const post = (path: string, body: object, cookie = "") =>
+    auth.handler(
+      new Request(`${baseConfig.origin}/api/auth/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseConfig.origin, cookie },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  assert.equal((await post("sign-up/email", {
+    email: "stranger@example.org",
+    name: "Stranger",
+    password: "example-password",
+  })).status, 403);
+  assert.equal((await post("sign-up/email", {
+    email: allowed,
+    name: "Reader",
+    password: "example-password",
+  })).status, 200);
+
+  const login = await post("sign-in/email", { email: allowed, password: "example-password" });
+  assert.equal(login.status, 200);
+  const cookie = login.headers.getSetCookie().find((value) => value.includes("session_token="))?.split(";")[0];
+  assert.ok(cookie);
+  assert.equal((await post("change-email", { newEmail: "other@example.org" }, cookie)).status, 403);
+  assert.equal((await auth.api.getSession({ headers: new Headers({ cookie }) }))?.user.email, allowed);
 });
 
 test("Google starts with an app-owned callback and no leaked secret", async () => {

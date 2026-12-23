@@ -9,12 +9,28 @@ export type AuthEmailMessage = AuthEmailContent & {
 
 export type AuthEmailDelivery = (message: AuthEmailMessage) => Promise<void>;
 
+export type AllowSignUp = (email: string) => boolean | Promise<boolean>;
+
+export function parseEmailList(value: string | readonly string[] | undefined): string[] {
+  const raw = typeof value === "string" ? value.split(",") : [...(value ?? [])];
+  return raw.map((email) => email.trim().toLowerCase()).filter(Boolean);
+}
+
+export function isEmailListed(
+  email: string | null | undefined,
+  list: string | readonly string[] | undefined,
+): boolean {
+  const normalized = (email ?? "").trim().toLowerCase();
+  return Boolean(normalized) && parseEmailList(list).includes(normalized);
+}
+
 export interface AuthConfig {
   appName: string;
   origin: string;
   secret: string;
   emailAndPassword?: boolean;
   disablePasswordRegistration?: boolean;
+  allowSignUp?: AllowSignUp;
   google?: { clientId: string; clientSecret: string };
   passkeys?: boolean;
   deleteAccount?: boolean;
@@ -44,6 +60,9 @@ export function validateConfig(config: AuthConfig) {
   if (!config.appName.trim()) throw new Error("App name is required");
   if (config.email && typeof config.email.deliver !== "function") {
     throw new Error("Email features require an email delivery function (email.deliver).");
+  }
+  if (config.allowSignUp !== undefined && typeof config.allowSignUp !== "function") {
+    throw new Error("allowSignUp must be a function");
   }
   if (
     config.google &&

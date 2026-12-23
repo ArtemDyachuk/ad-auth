@@ -8,7 +8,8 @@ import { validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth
 
 import { consumeRegistration, emailRegistration } from "./registration.ts";
 
-export type { AuthConfig, AuthEmailDelivery, AuthEmailMessage } from "@ad-auth/core";
+export type { AllowSignUp, AuthConfig, AuthEmailDelivery, AuthEmailMessage } from "@ad-auth/core";
+export { isEmailListed, parseEmailList } from "@ad-auth/core";
 export { createAuthEmailDelivery } from "./email.ts";
 
 function withoutToken(value: object) {
@@ -35,6 +36,15 @@ export function createAuth(
   const redactTokens = config.redactSessionTokens ?? true;
   const bindPasswordReset = Boolean(config.emailAndPassword && email?.passwordReset && email.changeEmail);
   const previousAddresses = new WeakMap<object, string>();
+  const restrictSignUp = typeof config.allowSignUp === "function";
+
+  async function assertSignUpAllowed(value: unknown) {
+    if (!restrictSignUp) return;
+    const allowed = typeof value === "string" && await config.allowSignUp!(value);
+    if (!allowed) {
+      throw APIError.fromStatus("FORBIDDEN", { message: "Unable to create this account." });
+    }
+  }
 
   async function deliver(to: string, content: AuthEmailContent) {
     if (!email) return;
@@ -85,7 +95,7 @@ export function createAuth(
       changeEmail: { enabled: email?.changeEmail ?? false },
       deleteUser: { enabled: config.deleteAccount ?? false },
     },
-    databaseHooks: email?.changeEmail || registrationURL
+    databaseHooks: email?.changeEmail || registrationURL || restrictSignUp
       ? {
           verification: bindPasswordReset ? {
             create: {
@@ -105,14 +115,15 @@ export function createAuth(
             },
           } : undefined,
           user: {
-            create: registrationURL ? {
+            create: registrationURL || restrictSignUp ? {
               before: async (user, ctx) => {
-                if (ctx?.path !== "/sign-up/email") return;
+                await assertSignUpAllowed(user.email);
+                if (!registrationURL || ctx?.path !== "/sign-up/email") return;
                 await consumeRegistration(ctx.context.internalAdapter, ctx.headers?.get("x-registration-token"), user.email);
                 return { data: { emailVerified: true } };
               },
             } : undefined,
-            update: {
+            update: email?.changeEmail ? {
               before: async (update, ctx) => {
                 if (ctx?.path !== "/verify-email" || !update.email) return;
                 // Better Auth has validated this link. Read the signed previous address
@@ -125,6 +136,7 @@ export function createAuth(
                 if (change?.requestType !== "change-email-verification" || change.updateTo !== update.email) {
                   throw APIError.fromStatus("BAD_REQUEST", { message: "Invalid email change." });
                 }
+                await assertSignUpAllowed(update.email);
                 // A different account may have claimed the address since the link was sent.
                 if (await ctx.context.internalAdapter.findUserByEmail(update.email)) {
                   const callback = ctx.query.callbackURL;
@@ -155,7 +167,7 @@ export function createAuth(
                 }
                 await deliver(previous, { kind: "email-changed" });
               },
-            },
+            } : undefined,
           },
         }
       : undefined,
@@ -164,6 +176,10 @@ export function createAuth(
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/change-email" && email?.changeEmail) {
           await freshSessionMiddleware(ctx);
+          await assertSignUpAllowed(ctx.body?.newEmail);
+        }
+        if (ctx.path === "/sign-up/email") {
+          await assertSignUpAllowed(ctx.body?.email);
         }
         if (ctx.path === "/delete-user" && config.deleteAccount && !ctx.body?.password) {
           throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
@@ -231,7 +247,7 @@ export function createAuth(
     },
     logger: { level: "error", log: () => console.error("Better Auth reported an error.") },
     plugins: [
-      ...(registrationURL ? [emailRegistration(registrationURL, (to, url) => deliver(to, { kind: "register-email", url }))] : []),
+      ...(registrationURL ? [emailRegistration(registrationURL, (to, url) => deliver(to, { kind: "register-email", url }), config.allowSignUp)] : []),
       ...(config.passkeys === false ? [] : [
           passkey({
             rpID: hostname,
