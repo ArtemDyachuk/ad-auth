@@ -1,6 +1,6 @@
 {
   "name": "@ad-auth/core",
-  "version": "0.1.11",
+  "version": "0.1.15",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

@@ -5,7 +5,7 @@ Each consuming app owns its users, database, origin, secret, allowlist, and auth
 ## Install
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.13 @ad-auth/nextjs@0.1.13 @ad-auth/react@0.1.13 @ad-auth/email@0.1.11
+npm install --save-exact @ad-auth/server@0.1.15 @ad-auth/nextjs@0.1.15 @ad-auth/react@0.1.15 @ad-auth/email@0.1.15
 ```
 
 Use Node 24 and Next.js 16.2 or later. The packages ship TypeScript source, so transpile `@ad-auth/*` and copy the playground [`transpilePackages`](../apps/playground/next.config.mjs) list. Set `moduleResolution` to `"bundler"`, with `allowImportingTsExtensions` and `noEmit`.
@@ -26,6 +26,21 @@ Optional methods stay off until the app enables them:
 - Passkeys: `passkeys: true`
 
 Keep business rules in the app: `allowSignUp`, `beforeDeleteAccount`, protected routes, and resource authorization. `@ad-auth/react` is optional. `SignInForm` is the default sign-in card.
+
+The shared forms use plain CSS and `--ad-auth-*` tokens. Override those tokens in the app stylesheet to change colors, card width, title size, radius, or glass blur. Import `@ad-auth/react/styles.css` only when a page needs the tokens without rendering a shared form.
+
+```css
+:root {
+  --ad-auth-accent: #2563eb;
+  --ad-auth-accent-strong: #1d4ed8;
+  --ad-auth-accent-fg: #ffffff;
+  --ad-auth-card-width: 36rem;
+  --ad-auth-title-size: 1.6rem;
+  --ad-auth-card-filter: blur(22px) saturate(1.35);
+}
+```
+
+Dark mode follows `prefers-color-scheme`, or `html.dark` / `html[data-theme="dark"]`.
 
 Passwords must be 8 to 64 characters, include a letter and a number, and must not match the account email. Those rules apply to sign-up, change, reset, and adding a first password. A Google-only account can add a password later. Changing a password revokes other sessions. When TOTP is enabled, a password or Google sign-in for an account with an authenticator continues at `/two-factor`. Pass same-origin paths such as `/account` for browser callbacks.
 

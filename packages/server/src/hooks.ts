@@ -1,0 +1,150 @@
+import { APIError, createAuthMiddleware, freshSessionMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
+import { deleteSessionCookie } from "better-auth/cookies";
+import { generateRandomString } from "better-auth/crypto";
+
+import { assertName, assertPassword, assertSignUpAllowed, remainingSignInMethods } from "./guards.ts";
+import type { AuthRuntime } from "./runtime.ts";
+import { rejectUnreadableTwoFactor } from "./two-factor-recovery.ts";
+
+function withoutToken(value: object) {
+  return { ...value, token: undefined };
+}
+
+export function beforeAuth(runtime: AuthRuntime) {
+  const { config, email, registrationURL, passkeysEnabled } = runtime;
+  return createAuthMiddleware(async (ctx) => {
+    if (config.google?.callbackPath) {
+      const provider = ctx.context.socialProviders.find((item) => item.id === "google");
+      if (provider) provider.callbackPath = config.google.callbackPath;
+    }
+    if (ctx.path === "/change-email" && email?.changeEmail) {
+      await freshSessionMiddleware(ctx);
+      await assertSignUpAllowed(config, ctx.body?.newEmail);
+    }
+    if (ctx.path === "/sign-up/email") {
+      await assertSignUpAllowed(config, ctx.body?.email);
+      assertPassword(ctx.body?.password, typeof ctx.body?.email === "string" ? ctx.body.email : null);
+    }
+    if (ctx.path === "/change-password") {
+      if (ctx.body && typeof ctx.body === "object") ctx.body.revokeOtherSessions = true;
+      const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+      assertPassword(ctx.body?.newPassword, session?.user.email);
+    }
+    // setPassword is server-only, so Better Auth reports its path as "/".
+    if ((ctx.path === "/set-password" || ctx.path === "/")
+      && ctx.body && typeof ctx.body === "object"
+      && "newPassword" in ctx.body
+      && !("currentPassword" in ctx.body)
+      && !("token" in ctx.body)) {
+      const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+      assertPassword(ctx.body.newPassword, session?.user.email);
+    }
+    if (ctx.path === "/reset-password") {
+      const token = typeof ctx.body?.token === "string" ? ctx.body.token : "";
+      const pending = token
+        ? await ctx.context.internalAdapter.findVerificationValue("reset-password:" + token)
+        : null;
+      const user = pending ? await ctx.context.internalAdapter.findUserById(pending.value) : null;
+      assertPassword(ctx.body?.newPassword, user?.email);
+    }
+    if (ctx.path === "/delete-user" && config.deleteAccount) {
+      const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+      const credential = session
+        ? await ctx.context.internalAdapter.findCredentialAccount(session.user.id)
+        : null;
+      if (credential?.password && !ctx.body?.password) {
+        throw APIError.fromStatus("BAD_REQUEST", { message: "Enter your current password." });
+      }
+    }
+    if (ctx.path === "/unlink-account") {
+      const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+      const accountId = typeof ctx.body?.accountId === "string" ? ctx.body.accountId : "";
+      if (session && accountId && await remainingSignInMethods(ctx, session.user.id, passkeysEnabled, { accountId }) < 1) {
+        throw APIError.fromStatus("BAD_REQUEST", { message: "Keep at least one sign-in method." });
+      }
+    }
+    if (passkeysEnabled && ctx.path === "/passkey/delete-passkey") {
+      await freshSessionMiddleware(ctx);
+      const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+      const passkeyId = typeof ctx.body?.id === "string" ? ctx.body.id : "";
+      if (session && passkeyId && await remainingSignInMethods(ctx, session.user.id, passkeysEnabled, { passkeyId }) < 1) {
+        throw APIError.fromStatus("BAD_REQUEST", { message: "Keep at least one sign-in method." });
+      }
+    }
+    if (config.totp && (ctx.path === "/two-factor/send-otp" || ctx.path === "/two-factor/verify-otp")) {
+      throw APIError.fromStatus("BAD_REQUEST", { message: "Email codes are not enabled." });
+    }
+    if (config.totp) await rejectUnreadableTwoFactor(ctx);
+    if (config.totp && ctx.path === "/two-factor/enable" && ctx.body && typeof ctx.body === "object") {
+      ctx.body.method = "totp";
+      delete ctx.body.issuer;
+    }
+    if (ctx.path === "/sign-up/email" && registrationURL) {
+      if (ctx.headers?.get("x-registration-token")?.length !== 40) {
+        throw APIError.fromStatus("BAD_REQUEST", { message: "This link is invalid or expired. Request another link." });
+      }
+    }
+    if (ctx.path === "/sign-up/email" || ctx.path === "/update-user") {
+      assertName(ctx.body?.name);
+    }
+  });
+}
+
+export function afterAuth(runtime: AuthRuntime) {
+  const { config, email, origin, redactTokens, twoFactorPath, deliver } = runtime;
+  return createAuthMiddleware(async (ctx) => {
+    if (config.totp && ctx.path === "/callback/google") {
+      const pending = ctx.context.newSession;
+      if (pending?.user && "twoFactorEnabled" in pending.user && pending.user.twoFactorEnabled) {
+        deleteSessionCookie(ctx, true);
+        await ctx.context.internalAdapter.deleteSession(pending.session.token);
+        ctx.context.setNewSession(null);
+        const maxAge = 600;
+        const cookie = ctx.context.createAuthCookie("two_factor", { maxAge });
+        const identifier = "2fa-" + generateRandomString(20);
+        const expiresAt = new Date(Date.now() + maxAge * 1000);
+        if (!await ctx.context.internalAdapter.createVerificationValue({
+          value: pending.user.id,
+          identifier,
+          expiresAt,
+        })) {
+          throw APIError.fromStatus("INTERNAL_SERVER_ERROR", { message: "Could not start the authenticator check." });
+        }
+        await ctx.context.internalAdapter.createVerificationValue({
+          value: "0",
+          identifier: "2fa-attempts-" + identifier,
+          expiresAt,
+        });
+        await ctx.setSignedCookie(cookie.name, identifier, ctx.context.secret, cookie.attributes);
+        throw ctx.redirect(new URL(twoFactorPath, origin).href);
+      }
+    }
+    if (!email?.notifications && !redactTokens) return;
+    const result = ctx.context.returned;
+    if (!result || isAPIError(result)) return;
+    const user = ctx.context.session?.user;
+    if (email?.notifications && ctx.path === "/change-password" && user) {
+      await deliver(user.email, { kind: "password-changed" });
+    }
+    if (!redactTokens || !ctx.request) return;
+
+    if (ctx.path === "/list-sessions" && Array.isArray(result)) {
+      return ctx.json(result.map(withoutToken));
+    }
+    if (typeof result !== "object") return;
+    if (["/get-session", "/passkey/verify-authentication"].includes(ctx.path)
+      && "session" in result && result.session && typeof result.session === "object") {
+      return ctx.json({ ...result, session: withoutToken(result.session) });
+    }
+    if ([
+      "/sign-in/email",
+      "/sign-in/social",
+      "/sign-up/email",
+      "/change-password",
+      "/two-factor/verify-totp",
+      "/two-factor/verify-backup-code",
+    ].includes(ctx.path)) {
+      return ctx.json(withoutToken(result));
+    }
+  });
+}

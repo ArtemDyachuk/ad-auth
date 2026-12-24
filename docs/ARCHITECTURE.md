@@ -1,7 +1,7 @@
 # Architecture
 
 - `@ad-auth/core` validates server configuration and defines the TypeScript contract.
-- `@ad-auth/server` configures Better Auth, the MongoDB helper, and auth email templates. Better Auth owns passwords, tokens, provider links, WebAuthn, TOTP, and sessions.
+- `@ad-auth/server` configures Better Auth, the MongoDB helper, and auth email templates. Better Auth owns passwords, tokens, provider links, WebAuthn, TOTP, and sessions. Consumers import from the package root; the implementation lives in focused modules.
 - `@ad-auth/email` sends HTML and plain-text mail through Resend. It does not import auth or framework code.
 - `@ad-auth/nextjs` exposes route handlers and server session helpers.
 - `@ad-auth/react` provides optional client components and a same-origin client. Browser redirects stay on same-origin paths.

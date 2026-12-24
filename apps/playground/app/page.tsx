@@ -32,6 +32,7 @@ export default async function Home({
       google={googleEnabled}
       passkeys
       forgotPasswordHref={emailEnabled ? "/forgot-password" : undefined}
+      signUpHref={emailEnabled ? "/register" : undefined}
       notice={registered === "1" ? "Account created. You can sign in now." : undefined}
       error={googleError || undefined}
     />

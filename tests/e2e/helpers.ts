@@ -51,10 +51,6 @@ export function formByButton(page: Page, name: string) {
 
 export async function openPasswordSignIn(page: Page) {
   if (!page.url().endsWith("/")) await page.goto("/");
-  const toggle = page.getByRole("button", { name: "Password", exact: true });
-  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") {
-    await toggle.click();
-  }
   await expect(page.getByLabel("Email")).toBeVisible();
 }
 

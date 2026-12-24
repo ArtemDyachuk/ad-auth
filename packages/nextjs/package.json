@@ -1,6 +1,6 @@
 {
   "name": "@ad-auth/nextjs",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
@@ -14,7 +14,7 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "better-auth": "1.7.31",
-    "@ad-auth/server": "0.1.14"
+    "@ad-auth/server": "0.1.15"
   },
   "files": [
     "src"

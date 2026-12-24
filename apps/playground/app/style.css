@@ -111,6 +111,16 @@ form input[type="checkbox"] {
 .adAuthPage [role="alert"] {
   color: var(--ad-auth-danger);
 }
+@media (max-width: 480px) {
+  main:not(:has(.adAuthPage)) {
+    max-width: none;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 24px 16px 32px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
 @media (prefers-color-scheme: dark) {
   body {
     background: #0f1418;

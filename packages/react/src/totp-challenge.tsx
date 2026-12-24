@@ -47,38 +47,47 @@ export function TotpChallengeForm({
   }
 
   return (
-    <form method="post" onSubmit={submit}>
+    <form className="adAuthForm" data-auth-form="" method="post" onSubmit={submit}>
       <HiddenUsername email={username} />
+      {error ? <p className="adAuthAlert" role="alert">{error}</p> : null}
       {backup ? (
-        <label>
-          Backup code
+        <div className="adAuthField">
+          <label className="adAuthLabel" htmlFor="backup-code">Backup code</label>
           <input
+            id="backup-code"
+            className="adAuthInput"
             name="code"
             type="text"
             autoComplete="off"
             autoFocus
             required
           />
-        </label>
+        </div>
       ) : (
-        <TotpCodeField autoFocus />
+        <TotpCodeField autoFocus label="Verification code" />
       )}
-      <label>
+      <label className="adAuthCheck">
         <input name="trustDevice" type="checkbox" />
         Trust this device for 30 days
       </label>
-      <button type="submit" disabled={busy}>{busy ? "Working…" : "Continue"}</button>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => {
-          setBackup(!backup);
-          setError("");
-        }}
-      >
-        {backup ? "Use an authenticator code" : "Use a backup code"}
+      <button className="adAuthSubmit" data-variant="primary" type="submit" disabled={busy}>
+        {busy ? <span className="adAuthSpinner" aria-hidden="true" /> : null}
+        {busy ? "Verifying…" : "Verify"}
       </button>
-      {error ? <p className="adAuthAlert" role="alert">{error}</p> : null}
+      <div className="adAuthLinks">
+        <button
+          className="adAuthTextButton"
+          data-variant="text"
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setBackup(!backup);
+            setError("");
+          }}
+        >
+          {backup ? "Use an authenticator code" : "Lost your authenticator? Use a backup code"}
+        </button>
+      </div>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 {
   "name": "@ad-auth/server",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
@@ -13,8 +13,8 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@ad-auth/core": "0.1.11",
-    "@ad-auth/email": "0.1.11",
+    "@ad-auth/core": "0.1.15",
+    "@ad-auth/email": "0.1.15",
     "@better-auth/mongo-adapter": "1.7.31",
     "@better-auth/passkey": "1.7.31",
     "better-auth": "1.7.31",

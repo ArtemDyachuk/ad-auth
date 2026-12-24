@@ -114,16 +114,16 @@ test("playground checklist", async ({ page, browser }) => {
   await signOut(page);
   await signIn(page, changedEmail, resetPassword);
   await expect(page).toHaveURL("/two-factor");
-  await page.getByLabel("Authenticator code").fill(totp(secret));
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Verification code").fill(totp(secret));
+  await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL("/account");
 
   await signOut(page);
   await signIn(page, changedEmail, resetPassword);
   await expect(page).toHaveURL("/two-factor");
-  await page.getByRole("button", { name: "Use a backup code" }).click();
+  await page.getByRole("button", { name: "Lost your authenticator? Use a backup code" }).click();
   await page.getByLabel("Backup code").fill(backup);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL("/account");
 
   await page.goto("/account/security");

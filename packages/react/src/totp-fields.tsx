@@ -28,9 +28,11 @@ export function TotpCodeField({
   autoFocus?: boolean;
 }) {
   return (
-    <label>
-      {label}
+    <div className="adAuthField">
+      <label className="adAuthLabel" htmlFor={name}>{label}</label>
       <input
+        id={name}
+        className="adAuthInput"
         name={name}
         type="text"
         inputMode="numeric"
@@ -42,7 +44,7 @@ export function TotpCodeField({
         autoFocus={autoFocus}
         required
       />
-    </label>
+    </div>
   );
 }
 

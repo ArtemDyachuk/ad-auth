@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { CircleHelp, Fingerprint, KeyRound } from "lucide-react";
+import { Fingerprint } from "lucide-react";
 import { authClient } from "./client";
 import { authErrorMessage, isUnverifiedEmail } from "./auth-errors";
 import { EmailField, SignInPasswordField } from "./fields";
@@ -23,6 +23,7 @@ export function SignInForm({
   password = true,
   errorCallbackURL,
   forgotPasswordHref,
+  signUpHref,
   title = "Sign in",
   notice,
   error: pageError,
@@ -35,13 +36,13 @@ export function SignInForm({
   password?: boolean;
   errorCallbackURL?: string;
   forgotPasswordHref?: string;
+  signUpHref?: string;
   title?: string;
   notice?: ReactNode;
   error?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
   const [error, setError] = useState("");
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [resent, setResent] = useState(false);
@@ -51,26 +52,25 @@ export function SignInForm({
   const googleErrorURL = safeCallbackURL(errorCallbackURL ?? callbackURL);
   const locked = busy || passkeyBusy;
   const alert = error || pageError;
-  const passwordOnly = password && !google && !passkeys;
-  const passwordVisible = password && (passwordOnly || passwordOpen);
+  const showMethods = google || passkeys;
 
   useEffect(() => {
-    if (!passwordVisible) return;
+    if (!password) return;
     document.getElementById("username")?.focus();
-  }, [passwordVisible]);
+  }, [password]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get("email")).trim();
-    const password = String(fields.get("password"));
+    const passwordValue = String(fields.get("password"));
     setBusy(true);
     setError("");
     setUnverifiedEmail("");
     setResent(false);
 
     try {
-      const result = await authClient.signIn.email({ email, password });
+      const result = await authClient.signIn.email({ email, password: passwordValue });
       if (result.error) {
         if (isUnverifiedEmail(result.error)) setUnverifiedEmail(email);
         setError(authErrorMessage(result.error, "Could not sign in. Try again."));
@@ -125,11 +125,6 @@ export function SignInForm({
     }
   }
 
-  function togglePassword() {
-    setPasswordOpen((open) => !open);
-    setError("");
-  }
-
   return (
     <div className="adAuthPage">
       <section className="adAuthCard">
@@ -138,80 +133,66 @@ export function SignInForm({
         {notice ? <p className="adAuthNotice" role="status">{notice}</p> : null}
         {resent ? <p className="adAuthNotice" role="status">Check your email for a verification link.</p> : null}
         <div className="adAuth">
-          <div className="adAuthMethods">
-            {passkeys ? (
-              <button
-                className="adAuthMethod"
-                data-variant="method"
-                data-active={passkeyBusy ? "true" : undefined}
-                type="button"
-                disabled={locked}
-                onClick={() => void passkey()}
-              >
-                <Fingerprint size={18} aria-hidden="true" />
-                <span>{passkeyBusy ? "Waiting…" : "Passkey"}</span>
-              </button>
-            ) : null}
-            {google ? (
-              <GoogleSignIn
-                callbackURL={nextURL}
-                errorCallbackURL={googleErrorURL}
-                disabled={locked}
-                onError={setError}
-              />
-            ) : null}
-            {password ? (
-              <div className="adAuthMethodBlock">
-                {passwordOnly ? null : (
-                  <button
-                    className="adAuthMethod"
-                    data-variant="method"
-                    type="button"
-                    aria-expanded={passwordOpen}
-                    aria-controls="ad-auth-password-panel"
-                    disabled={locked}
-                    onClick={togglePassword}
-                  >
-                    <KeyRound size={18} aria-hidden="true" />
-                    <span>Password</span>
-                  </button>
-                )}
-                <div
-                  id="ad-auth-password-panel"
-                  className={passwordOnly ? undefined : "adAuthAccordion"}
-                  data-open={passwordOnly ? undefined : passwordVisible ? "true" : "false"}
-                  inert={passwordOnly || passwordVisible ? undefined : true}
+          {showMethods ? (
+            <div className="adAuthSocial">
+              {google ? (
+                <GoogleSignIn
+                  callbackURL={nextURL}
+                  errorCallbackURL={googleErrorURL}
+                  disabled={locked}
+                  onError={setError}
+                />
+              ) : null}
+              {passkeys ? (
+                <button
+                  className="adAuthMethod"
+                  data-variant="method"
+                  data-active={passkeyBusy ? "true" : undefined}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => void passkey()}
                 >
-                  <div className={passwordOnly ? undefined : "adAuthAccordionInner"}>
-                    <form className="adAuthForm" data-auth-form="" method="post" onSubmit={submit}>
-                      <EmailField />
-                      <SignInPasswordField />
-                      {forgotPasswordHref ? (
-                        <a className="adAuthForgot" href={forgotPasswordHref}>
-                          <CircleHelp size={15} aria-hidden="true" />
-                          Forgot password
-                        </a>
-                      ) : null}
-                      <button className="adAuthSubmit" data-variant="primary" type="submit" disabled={locked || !passwordVisible}>
-                        {busy ? "Signing in…" : "Sign in"}
-                      </button>
-                      {unverifiedEmail && !resent ? (
-                        <button
-                          className="adAuthMethod"
-                          data-variant="method"
-                          type="button"
-                          disabled={locked}
-                          onClick={() => void resend()}
-                        >
-                          Resend verification email
-                        </button>
-                      ) : null}
-                    </form>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-          </div>
+                  <Fingerprint size={18} aria-hidden="true" />
+                  <span>{passkeyBusy ? "Waiting…" : "Passkey"}</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {password && showMethods ? <div className="adAuthDivider">OR</div> : null}
+          {password ? (
+            <form className="adAuthForm" data-auth-form="" method="post" onSubmit={submit}>
+              <EmailField autoFocus />
+              <SignInPasswordField />
+              <button className="adAuthSubmit" data-variant="primary" type="submit" disabled={locked}>
+                {busy ? <span className="adAuthSpinner" aria-hidden="true" /> : null}
+                {busy ? "Signing in…" : "Sign in"}
+              </button>
+              {unverifiedEmail && !resent ? (
+                <button
+                  className="adAuthMethod"
+                  data-variant="method"
+                  type="button"
+                  disabled={locked}
+                  onClick={() => void resend()}
+                >
+                  Resend verification email
+                </button>
+              ) : null}
+            </form>
+          ) : null}
+          {signUpHref || forgotPasswordHref ? (
+            <div className="adAuthLinks">
+              {signUpHref ? (
+                <p>
+                  Don&apos;t have an account?{" "}
+                  <a href={signUpHref}>Sign up</a>
+                </p>
+              ) : null}
+              {forgotPasswordHref ? (
+                <a href={forgotPasswordHref}>Trouble signing in?</a>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </section>
     </div>
