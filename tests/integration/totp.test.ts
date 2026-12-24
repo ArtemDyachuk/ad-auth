@@ -9,7 +9,7 @@ const origin = "http://localhost:3000";
 const password = "example-password1";
 const email = "reader@example.org";
 
-function fixture(totp = true) {
+function fixture(totp = true, mail = false) {
   const db = {
     user: [] as Record<string, unknown>[],
     account: [] as Record<string, unknown>[],
@@ -18,6 +18,7 @@ function fixture(totp = true) {
     twoFactor: [] as Record<string, unknown>[],
     rateLimit: [] as Record<string, unknown>[],
   };
+  const messages: { kind: string; url?: string }[] = [];
   const auth = createAuth({
     appName: "Test app",
     origin,
@@ -27,19 +28,27 @@ function fixture(totp = true) {
     totp,
     deleteAccount: true,
     redactSessionTokens: true,
+    email: mail ? {
+      deliver: async (message) => {
+        messages.push(message);
+      },
+      passwordReset: true,
+      notifications: true,
+    } : undefined,
   }, memoryAdapter(db));
 
   function call(path: string, body?: object, cookie = "") {
     const headers = new Headers({ origin, cookie });
     if (body) headers.set("content-type", "application/json");
-    return auth.handler(new Request(origin + "/api/auth/" + path, {
+    const url = path.startsWith("http") ? path : origin + "/api/auth/" + path;
+    return auth.handler(new Request(url, {
       method: body ? "POST" : "GET",
       headers,
       body: body ? JSON.stringify(body) : undefined,
     }));
   }
 
-  return { auth, db, call };
+  return { auth, db, call, messages };
 }
 
 function cookieJar(response: Response, previous = "") {
@@ -184,8 +193,8 @@ test("disable TOTP and delete leftover authenticator rows", async () => {
   assert.equal(db.user.some((user) => user.id === session.user.id), false);
 });
 
-test("unreadable TOTP secrets fail closed and can be reset after sign-in", async () => {
-  const { db, call } = fixture();
+test("unreadable TOTP secrets fail closed and recover only after password reset", async () => {
+  const { db, call, messages } = fixture(true, true);
   const enrolled = await enroll(call, await registerAndSignIn(call));
   assert.equal((await call("sign-out", {}, enrolled.cookie)).status, 200);
 
@@ -199,13 +208,41 @@ test("unreadable TOTP secrets fail closed and can be reset after sign-in", async
   assert.equal(rejected.status, 400);
   const rejectedBody = await rejected.json() as { code?: string; message?: string };
   assert.equal(rejectedBody.code, "TWO_FACTOR_UNREADABLE");
-  assert.match(rejectedBody.message ?? "", /reset it to continue/i);
+  assert.match(rejectedBody.message ?? "", /reset your password/i);
+  assert.equal(await (await call("get-session", undefined, pending)).json(), null);
+  assert.equal((await call("two-factor/recover-unreadable", {}, pending)).status, 404);
+  assert.equal(db.twoFactor.length, 1);
+  assert.equal(db.user[0]?.twoFactorEnabled, true);
 
-  const recovered = await call("two-factor/recover-unreadable", {}, pending);
-  assert.equal(recovered.status, 200);
-  const cookie = cookieJar(recovered, pending);
-  assert.equal((await (await call("get-session", undefined, cookie)).json() as { user: { twoFactorEnabled?: boolean } }).user.twoFactorEnabled, false);
+  assert.equal((await call("request-password-reset", { email, redirectTo: "/reset-password" })).status, 200);
+  const resetMail = messages.find((message) => message.kind === "reset-password");
+  assert.ok(resetMail?.url);
+  const redirect = await call(resetMail.url);
+  const token = new URL(redirect.headers.get("location") ?? "", origin).searchParams.get("token");
+  assert.ok(token);
+  const nextPassword = "example-password2";
+  assert.equal((await call("reset-password", { newPassword: nextPassword, token })).status, 200);
   assert.equal(db.twoFactor.length, 0);
+  assert.equal(db.user[0]?.twoFactorEnabled, false);
+
+  const signedIn = await call("sign-in/email", { email, password: nextPassword });
+  assert.equal(signedIn.status, 200);
+  assert.equal((await signedIn.json() as { twoFactorRedirect?: boolean }).twoFactorRedirect, undefined);
+});
+
+test("password reset keeps readable TOTP enabled", async () => {
+  const { db, call, messages } = fixture(true, true);
+  const enrolled = await enroll(call, await registerAndSignIn(call));
+  assert.equal((await call("sign-out", {}, enrolled.cookie)).status, 200);
+  assert.equal((await call("request-password-reset", { email, redirectTo: "/reset-password" })).status, 200);
+  const resetMail = messages.find((message) => message.kind === "reset-password");
+  assert.ok(resetMail?.url);
+  const redirect = await call(resetMail.url);
+  const token = new URL(redirect.headers.get("location") ?? "", origin).searchParams.get("token");
+  assert.ok(token);
+  assert.equal((await call("reset-password", { newPassword: "example-password2", token })).status, 200);
+  assert.equal(db.twoFactor.length, 1);
+  assert.equal(db.user[0]?.twoFactorEnabled, true);
 });
 
 test("email OTP endpoints stay closed when only TOTP is enabled", async () => {

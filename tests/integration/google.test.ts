@@ -160,3 +160,38 @@ test("a fresh Google-only session can delete the account without a password", as
   assert.equal(deleted.success, true);
   assert.equal(await auth.api.getSession({ headers: login.headers }), null);
 });
+
+test("Google configuration still allows TOTP enrollment", async () => {
+  const db = {
+    user: [] as Record<string, unknown>[],
+    account: [] as Record<string, unknown>[],
+    session: [] as Record<string, unknown>[],
+    verification: [] as Record<string, unknown>[],
+    twoFactor: [] as Record<string, unknown>[],
+    rateLimit: [] as Record<string, unknown>[],
+  };
+  const auth = createAuth({
+    appName: "Test app",
+    origin,
+    secret: randomBytes(32).toString("hex"),
+    emailAndPassword: true,
+    passkeys: false,
+    totp: true,
+    google: { clientId: "example", clientSecret: "example" },
+  }, memoryAdapter(db));
+  const email = "reader@example.org";
+  function call(path: string, body?: object, cookie = "") {
+    const headers = new Headers({ origin, cookie });
+    if (body) headers.set("content-type", "application/json");
+    return auth.handler(new Request(origin + "/api/auth/" + path, {
+      method: body ? "POST" : "GET",
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    }));
+  }
+  assert.equal((await call("sign-up/email", { email, name: "Reader", password })).status, 200);
+  const login = await call("sign-in/email", { email, password });
+  const cookie = login.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
+  assert.equal((await call("two-factor/enable", { password, method: "totp" }, cookie)).status, 200);
+  assert.equal(auth.options.account?.accountLinking?.disableImplicitLinking, true);
+});

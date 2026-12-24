@@ -1,11 +1,5 @@
-import { APIError, createAuthEndpoint } from "better-auth/api";
-import { expireCookie, setSessionCookie } from "better-auth/cookies";
+import { APIError } from "better-auth/api";
 import { symmetricDecrypt } from "better-auth/crypto";
-
-const expired = () => APIError.fromStatus("UNAUTHORIZED", {
-  message: "This sign-in step expired. Sign in again.",
-  code: "INVALID_TWO_FACTOR_COOKIE",
-});
 
 async function readable(key: unknown, data: unknown) {
   if (typeof data !== "string" || !data) return false;
@@ -46,13 +40,21 @@ async function twoFactorRow(ctx: {
         backupCodes?: string;
       } | null>;
     };
-    secretConfig: unknown;
   };
 }, userId: string) {
   return ctx.context.adapter.findOne({
     model: "twoFactor",
     where: [{ field: "userId", value: userId }],
   });
+}
+
+export async function twoFactorSecretsReadable(
+  secretConfig: unknown,
+  row: { secret?: string; backupCodes?: string } | null,
+) {
+  const secretOk = await readable(secretConfig, row?.secret);
+  const backupOk = await readable(secretConfig, row?.backupCodes);
+  return { secretOk, backupOk, any: secretOk || backupOk };
 }
 
 export async function rejectUnreadableTwoFactor(ctx: {
@@ -81,64 +83,50 @@ export async function rejectUnreadableTwoFactor(ctx: {
   const userId = sessionUserId ?? pending?.user.id;
   if (!userId) return;
   const row = await twoFactorRow(ctx, userId);
-  if (!row) return;
-  const secretOk = await readable(ctx.context.secretConfig, row.secret);
-  const backupOk = await readable(ctx.context.secretConfig, row.backupCodes);
+  const { secretOk, backupOk } = await twoFactorSecretsReadable(ctx.context.secretConfig, row);
   if (ctx.path === "/two-factor/verify-totp" && secretOk) return;
   if (ctx.path === "/two-factor/verify-backup-code" && backupOk) return;
+  if (secretOk || backupOk) {
+    throw APIError.fromStatus("BAD_REQUEST", {
+      message: backupOk && ctx.path === "/two-factor/verify-totp"
+        ? "This authenticator can no longer be read. Use a backup code."
+        : "This authenticator can no longer be read. Reset your password to recover this account.",
+      code: "TWO_FACTOR_UNREADABLE",
+    });
+  }
   throw APIError.fromStatus("BAD_REQUEST", {
-    message: backupOk && ctx.path === "/two-factor/verify-totp"
-      ? "This authenticator can no longer be read. Use a backup code."
-      : "This authenticator can no longer be read. Reset it to continue.",
+    message: "This authenticator can no longer be read. Reset your password to recover this account.",
     code: "TWO_FACTOR_UNREADABLE",
   });
 }
 
-export function unreadableTwoFactorRecovery() {
-  return {
-    id: "unreadable-two-factor",
-    endpoints: {
-      recoverUnreadableTwoFactor: createAuthEndpoint("/two-factor/recover-unreadable", {
-        method: "POST",
-      }, async (ctx) => {
-        const pending = await pendingUser(ctx);
-        if (!pending) throw expired();
-        const row = await twoFactorRow(ctx, pending.user.id);
-        const secretOk = await readable(ctx.context.secretConfig, row?.secret);
-        const backupOk = await readable(ctx.context.secretConfig, row?.backupCodes);
-        if (secretOk || backupOk) {
-          throw APIError.fromStatus("BAD_REQUEST", {
-            message: "Use your authenticator or a backup code.",
-            code: "TWO_FACTOR_STILL_READABLE",
-          });
-        }
-        await ctx.context.internalAdapter.updateUser(pending.user.id, { twoFactorEnabled: false });
-        if (row) {
-          await ctx.context.adapter.delete({
-            model: "twoFactor",
-            where: [{ field: "userId", value: pending.user.id }],
-          });
-        }
-        const consumed = await ctx.context.internalAdapter.consumeVerificationValue(pending.identifier);
-        if (!consumed || consumed.value !== pending.user.id) {
-          expireCookie(ctx, pending.cookie);
-          throw expired();
-        }
-        const dontRemember = await ctx.getSignedCookie(
-          ctx.context.authCookies.dontRememberToken.name,
-          ctx.context.secret,
-        );
-        const remember = typeof dontRemember === "string" && dontRemember.length > 0;
-        const session = await ctx.context.internalAdapter.createSession(pending.user.id, remember);
-        if (!session) {
-          throw APIError.fromStatus("INTERNAL_SERVER_ERROR", { message: "Could not finish sign-in." });
-        }
-        const user = await ctx.context.internalAdapter.findUserById(pending.user.id);
-        if (!user) throw expired();
-        await setSessionCookie(ctx, { session, user });
-        expireCookie(ctx, pending.cookie);
-        return ctx.json({ status: true });
-      }),
-    },
-  };
+export async function disableUnreadableTwoFactor(
+  ctx: {
+    context: {
+      secretConfig: unknown;
+      adapter: {
+        findOne: (input: { model: string; where: { field: string; value: string }[] }) => Promise<{
+          secret?: string;
+          backupCodes?: string;
+        } | null>;
+        delete: (input: { model: string; where: { field: string; value: string }[] }) => Promise<unknown>;
+      };
+      internalAdapter: {
+        updateUser: (id: string, data: { twoFactorEnabled: boolean }) => Promise<unknown>;
+      };
+    };
+  },
+  userId: string,
+) {
+  const row = await twoFactorRow(ctx, userId);
+  const { any } = await twoFactorSecretsReadable(ctx.context.secretConfig, row);
+  if (any) return false;
+  await ctx.context.internalAdapter.updateUser(userId, { twoFactorEnabled: false });
+  if (row) {
+    await ctx.context.adapter.delete({
+      model: "twoFactor",
+      where: [{ field: "userId", value: userId }],
+    });
+  }
+  return true;
 }

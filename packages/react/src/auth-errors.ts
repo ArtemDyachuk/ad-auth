@@ -27,7 +27,7 @@ export function authErrorMessage(error: AuthError, fallback: string) {
     return "This sign-in step expired. Sign in again.";
   }
   if (error?.code === "TWO_FACTOR_UNREADABLE") {
-    return error.message || "This authenticator can no longer be read. Reset it to continue.";
+    return error.message || "This authenticator can no longer be read. Reset your password to recover this account.";
   }
   if (error?.code === "account_not_linked" || error?.message === "account not linked") {
     return "This email already has an account. Sign in with your password, then link Google in security settings.";

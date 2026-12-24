@@ -10,7 +10,7 @@ import type { Db, MongoClient } from "mongodb";
 import { passwordIssue, resolveClientIp, validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
 import { consumeRegistration, emailRegistration } from "./registration.ts";
-import { rejectUnreadableTwoFactor, unreadableTwoFactorRecovery } from "./two-factor-recovery.ts";
+import { disableUnreadableTwoFactor, rejectUnreadableTwoFactor } from "./two-factor-recovery.ts";
 
 export type { AllowSignUp, AuthConfig, AuthEmailDelivery, AuthEmailMessage, ClientIpConfig } from "@ad-auth/core";
 export { isEmailListed, parseEmailList, parseTotpUri, passwordIssue, resolveClientIp } from "@ad-auth/core";
@@ -105,9 +105,10 @@ export function mongoDatabase(
   const prepareIndexes = () => {
     indexes ??= client.connect()
       .then(() => ensureAuthIndexes(db))
-      .catch(() => {
+      .catch((error: unknown) => {
         indexes = undefined;
         console.error("Authentication index setup failed.");
+        throw error;
       });
     return indexes;
   };
@@ -212,9 +213,13 @@ export function createAuth(
       sendResetPassword: config.emailAndPassword && email?.passwordReset
         ? ({ user, url }) => deliver(user.email, { kind: "reset-password", url })
         : undefined,
-      onPasswordReset: email?.notifications
-        ? ({ user }) => deliver(user.email, { kind: "password-changed" })
-        : undefined,
+      onPasswordReset: async ({ user }) => {
+        if (config.totp && created.auth) {
+          const context = await created.auth.$context;
+          await disableUnreadableTwoFactor({ context }, user.id);
+        }
+        if (email?.notifications) await deliver(user.email, { kind: "password-changed" });
+      },
       resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
     },
@@ -516,7 +521,7 @@ export function createAuth(
             },
           }),
         ] : []),
-      ...(config.totp ? [uniqueTwoFactor(config.appName), unreadableTwoFactorRecovery()] : []),
+      ...(config.totp ? [uniqueTwoFactor(config.appName)] : []),
     ],
   });
 
