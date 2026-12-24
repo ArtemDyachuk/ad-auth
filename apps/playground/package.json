@@ -9,9 +9,9 @@
   },
   "dependencies": {
     "@ad-auth/email": "0.1.11",
-    "@ad-auth/nextjs": "0.1.12",
+    "@ad-auth/nextjs": "0.1.13",
     "@ad-auth/react": "0.1.13",
-    "@ad-auth/server": "0.1.12",
+    "@ad-auth/server": "0.1.13",
     "next": "16.5.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

@@ -5,6 +5,7 @@ import { generateRandomString, verifyJWT } from "better-auth/crypto";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { passkey } from "@better-auth/passkey";
 import { twoFactor } from "better-auth/plugins";
+import type { DBAdapter } from "@better-auth/core/db/adapter";
 import type { Db, MongoClient } from "mongodb";
 import { passwordIssue, resolveClientIp, validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
@@ -44,34 +45,55 @@ export async function ensureAuthIndexes(db: Db) {
   }
 }
 
-async function totpIndexReady(db: Db) {
-  const indexes = await db.collection("twoFactor").indexes().catch((error: { codeName?: string }) => {
-    if (error?.codeName === "NamespaceNotFound") return [];
-    throw error;
-  });
-  const userIdIndexes = indexes.filter((index) => index.name !== "_id_" && sameIndexKey(index.key, { userId: 1 }));
-  return userIdIndexes.length === 1 && userIdIndexes[0]?.unique === true;
-}
-
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function scheduleAuthIndexes(client: MongoClient, db: Db) {
-  // The Mongo adapter may create a non-unique twoFactor.userId index.
-  // One follow-up pass replaces it. Consumers retry this on the next request.
-  void (async () => {
-    try {
-      await client.connect();
-      await ensureAuthIndexes(db);
-      if (!await totpIndexReady(db)) {
-        await wait(400);
-        await ensureAuthIndexes(db);
+function uniqueTwoFactor(issuer: string) {
+  const plugin = twoFactor({ issuer });
+  // Better Auth marks userId as indexed, not unique. The adapter names a unique
+  // field index twoFactor_userId_uidx, matching the Atlas migration below.
+  (plugin.schema.twoFactor.fields.userId as { unique?: boolean }).unique = true;
+  return plugin;
+}
+
+function deferMongoAdapter(
+  load: () => Promise<DBAdapter<BetterAuthOptions>>,
+  transaction: boolean,
+): DBAdapter<BetterAuthOptions> {
+  let real: DBAdapter<BetterAuthOptions> | undefined;
+  const ready = () => load().then((adapter) => {
+    real = adapter;
+    return adapter;
+  });
+  const call = <K extends keyof DBAdapter<BetterAuthOptions>>(method: K) => {
+    return (async (...args: unknown[]) => {
+      const adapter = await ready();
+      const value = adapter[method];
+      if (typeof value !== "function") {
+        throw new Error("Mongo adapter method is unavailable.");
       }
-    } catch {
-      console.error("Authentication index setup failed.");
-    }
-  })();
+      return (value as (...inner: unknown[]) => unknown).apply(adapter, args);
+    }) as DBAdapter<BetterAuthOptions>[K];
+  };
+
+  return {
+    id: "mongodb-adapter",
+    get options() {
+      return real?.options ?? { adapterConfig: { transaction } };
+    },
+    create: call("create"),
+    findOne: call("findOne"),
+    findMany: call("findMany"),
+    count: call("count"),
+    update: call("update"),
+    updateMany: call("updateMany"),
+    delete: call("delete"),
+    deleteMany: call("deleteMany"),
+    consumeOne: call("consumeOne"),
+    incrementOne: call("incrementOne"),
+    transaction: call("transaction"),
+  } as DBAdapter<BetterAuthOptions>;
 }
 
 export function mongoDatabase(
@@ -79,8 +101,26 @@ export function mongoDatabase(
   { transaction = true } = {},
 ) {
   const db = client.db();
-  scheduleAuthIndexes(client, db);
-  return mongodbAdapter(db, { client, transaction });
+  let indexes: Promise<void> | undefined;
+  const prepareIndexes = () => {
+    indexes ??= client.connect()
+      .then(() => ensureAuthIndexes(db))
+      .catch(() => {
+        indexes = undefined;
+        console.error("Authentication index setup failed.");
+      });
+    return indexes;
+  };
+  void prepareIndexes();
+
+  return ((options: BetterAuthOptions) => {
+    let adapter: Promise<DBAdapter<BetterAuthOptions>> | undefined;
+    const load = () => adapter ??= prepareIndexes().then(() => (
+      mongodbAdapter(db, { client, transaction })(options)
+    ));
+    void load();
+    return deferMongoAdapter(load, transaction);
+  }) satisfies NonNullable<BetterAuthOptions["database"]>;
 }
 
 export function createAuth(
@@ -476,7 +516,7 @@ export function createAuth(
             },
           }),
         ] : []),
-      ...(config.totp ? [twoFactor({ issuer: config.appName }), unreadableTwoFactorRecovery()] : []),
+      ...(config.totp ? [uniqueTwoFactor(config.appName), unreadableTwoFactorRecovery()] : []),
     ],
   });
 
