@@ -1,9 +1,11 @@
 "use client";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { authClient } from "./client";
+import { authErrorMessage } from "./auth-errors";
 import { HiddenUsername, TotpCodeField } from "./totp-fields";
 import { readTwoFactorEmail, subscribeTwoFactorEmail } from "./totp.ts";
 import { safeCallbackURL } from "./callback.ts";
+import "./styles.css";
 
 export function TotpChallengeForm({
   callbackURL,
@@ -30,7 +32,10 @@ export function TotpChallengeForm({
         ? await authClient.twoFactor.verifyBackupCode({ code, trustDevice })
         : await authClient.twoFactor.verifyTotp({ code, trustDevice });
       if (result.error) {
-        setError(result.error.message || "That code did not match. Try again.");
+        setError(authErrorMessage(
+          result.error,
+          backup ? "That backup code did not match. Try again." : "That code did not match. Try again.",
+        ));
         return;
       }
       window.location.replace(safeCallbackURL(callbackURL));
@@ -73,7 +78,7 @@ export function TotpChallengeForm({
       >
         {backup ? "Use an authenticator code" : "Use a backup code"}
       </button>
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? <p className="adAuthAlert" role="alert">{error}</p> : null}
     </form>
   );
 }

@@ -23,7 +23,7 @@ export function authErrorMessage(error: AuthError, fallback: string) {
   if (error?.code === "ACCOUNT_TEMPORARILY_LOCKED") {
     return "Too many attempts. Wait a few minutes and try again.";
   }
-  if (error?.code === "INVALID_TWO_FACTOR_COOKIE") {
+  if (error?.code === "INVALID_TWO_FACTOR_COOKIE" || error?.message === "Invalid two factor cookie") {
     return "This sign-in step expired. Sign in again.";
   }
   if (error?.code === "account_not_linked" || error?.message === "account not linked") {

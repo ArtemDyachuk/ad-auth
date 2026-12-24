@@ -180,6 +180,7 @@ export function SignInForm({
                   id="ad-auth-password-panel"
                   className={passwordOnly ? undefined : "adAuthAccordion"}
                   data-open={passwordOnly ? undefined : passwordVisible ? "true" : "false"}
+                  inert={passwordOnly || passwordVisible ? undefined : true}
                 >
                   <div className={passwordOnly ? undefined : "adAuthAccordionInner"}>
                     <form className="adAuthForm" data-auth-form="" method="post" onSubmit={submit}>
