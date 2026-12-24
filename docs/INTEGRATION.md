@@ -5,7 +5,7 @@ Each consuming app owns its users, database, origin, secret, allowlist, and auth
 ## Install
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.15 @ad-auth/nextjs@0.1.15 @ad-auth/react@0.1.15 @ad-auth/email@0.1.15
+npm install --save-exact @ad-auth/server@0.1.16 @ad-auth/nextjs@0.1.16 @ad-auth/react@0.1.16 @ad-auth/email@0.1.16
 ```
 
 Use Node 24 and Next.js 16.2 or later. The packages ship TypeScript source, so transpile `@ad-auth/*` and copy the playground [`transpilePackages`](../apps/playground/next.config.mjs) list. Set `moduleResolution` to `"bundler"`, with `allowImportingTsExtensions` and `noEmit`.
@@ -52,7 +52,7 @@ Google linking stays explicit. A new allowed Google user gets a Google-only acco
 
 ## Browser checks
 
-`npm run test:e2e` automates the playground checklist with a local mailbox, MongoDB, and a virtual authenticator. Google account linking still needs a real Google client.
+`npm run test:e2e` automates the playground checklist with a local mailbox, MongoDB, and a virtual authenticator. Integration tests cover a mocked Google callback, including the TOTP challenge. A live Google client is still needed to check real account linking.
 
 ## Manual checks
 
@@ -73,4 +73,4 @@ Set mail in `apps/playground/.env.local`, restart `npm run dev`, and use inboxes
 
 Use a MongoDB replica set or Atlas, verify the unique email index, and check real Resend delivery. Plan identity migration separately: old Firebase or Google numeric IDs will not match Better Auth user IDs.
 
-To verify a local package build, run `node scripts/check-package-release.mjs`. Tarballs go to `dist/release`.
+To verify a local package build, run `npm run check:packages`. Tarballs go to `dist/release`.

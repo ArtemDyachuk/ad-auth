@@ -1,6 +1,6 @@
 {
   "name": "@ad-auth/email",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

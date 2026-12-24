@@ -31,6 +31,7 @@ Better Auth owns passwords, cookies, origin checks, verification links, and sess
 
 - TOTP requires the current password to enable, disable, or replace backup codes. Enrollment stays inactive until a current code is verified. Email and SMS one-time codes stay off. `mongoDatabase` connects, then keeps a unique `twoFactor.userId` index. Account deletion removes the TOTP row.
 - Unreadable authenticator secrets fail closed. Backup codes remain available when they can still be decrypted. If both secrets are unreadable, password reset is the recovery path and disables MFA only after that email check succeeds.
+- A Google sign-in for an account with TOTP continues at the authenticator challenge. The temporary Google session is removed until that check succeeds.
 - Passkeys require a signed-in session to register or delete, and user verification to sign in. Keep at least one sign-in method. Passkeys are bound to the application hostname. Account deletion removes leftover passkey rows.
 
 ## Logs and secrets

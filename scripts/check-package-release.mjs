@@ -30,9 +30,13 @@ for (const path of ["app", "next.config.mjs"]) {
 writeFileSync(join(consumer, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
 writeFileSync(join(consumer, "tsconfig.json"), JSON.stringify({
   compilerOptions: {
-    moduleResolution: "bundler",
+    target: "ES2023",
+    lib: ["ES2023", "DOM", "DOM.Iterable"],
     module: "esnext",
+    moduleResolution: "bundler",
+    jsx: "react-jsx",
     allowImportingTsExtensions: true,
+    skipLibCheck: true,
     noEmit: true,
     strict: true,
   },

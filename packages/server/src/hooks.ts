@@ -93,7 +93,9 @@ export function beforeAuth(runtime: AuthRuntime) {
 export function afterAuth(runtime: AuthRuntime) {
   const { config, email, origin, redactTokens, twoFactorPath, deliver } = runtime;
   return createAuthMiddleware(async (ctx) => {
-    if (config.totp && ctx.path === "/callback/google") {
+    const googleCallback = ctx.path === "/callback/google"
+      || (ctx.path === "/callback/:id" && ctx.params?.id === "google");
+    if (config.totp && googleCallback) {
       const pending = ctx.context.newSession;
       if (pending?.user && "twoFactorEnabled" in pending.user && pending.user.twoFactorEnabled) {
         deleteSessionCookie(ctx, true);
