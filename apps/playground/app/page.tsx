@@ -1,11 +1,14 @@
-import { EmailPasswordForm, Login } from "@ad-auth/react";
-import Link from "next/link";
+import { SignInForm, googleCallbackError } from "@ad-auth/react";
 import { redirect } from "next/navigation";
 import { emailEnabled, getSession, googleEnabled, missingAuthSettings } from "./auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ registered?: string }> }) {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ registered?: string; error?: string }>;
+}) {
   if (missingAuthSettings.length)
     return (
       <>
@@ -20,22 +23,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
       </>
     );
   if (await getSession()) redirect("/account");
-  const { registered } = await searchParams;
+  const { registered, error } = await searchParams;
+  const googleError = googleCallbackError(error);
   return (
-    <>
-      {registered === "1" && <p role="status">Account created. You can sign in now.</p>}
-      <Login callbackURL="/account" google={googleEnabled} passkeys />
-      <EmailPasswordForm
-        callbackURL="/account"
-        allowRegistration={false}
-      />
-      {emailEnabled && (
-        <nav aria-label="Account help">
-          <Link href="/register">Create an account</Link>
-          <Link href="/forgot-password">Forgot password</Link>
-          <Link href="/verify-email">Resend verification</Link>
-        </nav>
-      )}
-    </>
+    <SignInForm
+      callbackURL="/account"
+      errorCallbackURL="/"
+      google={googleEnabled}
+      passkeys
+      forgotPasswordHref={emailEnabled ? "/forgot-password" : undefined}
+      notice={registered === "1" ? "Account created. You can sign in now." : undefined}
+      error={googleError || undefined}
+    />
   );
 }

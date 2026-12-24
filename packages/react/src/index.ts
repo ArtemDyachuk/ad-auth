@@ -1,7 +1,10 @@
-"use client";
 export { authClient } from "./client";
+export { AuthCard } from "./auth-card";
 export { EmailPasswordForm } from "./email-password-form";
+export { EmailField, SignInPasswordField } from "./fields";
 export { Login } from "./login";
+export { SignInForm } from "./sign-in-form";
+export { authErrorMessage, googleCallbackError, isUnverifiedEmail } from "./auth-errors";
 export { SecuritySettings } from "./security";
 export { SignOut } from "./sign-out";
 export { RequestAuthEmail, ResetPasswordForm } from "./recovery";

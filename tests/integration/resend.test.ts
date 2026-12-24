@@ -79,8 +79,30 @@ test("Resend failures expose only a sanitized error, and recovery remains generi
   assert.equal(known.status, 200);
   assert.equal(unknown.status, 200);
   assert.deepEqual(await known.json(), await unknown.json());
-  assert.equal(provider.mock.callCount(), 2);
+  assert.equal(provider.mock.callCount(), 4);
   assert.deepEqual(errorLog.mock.calls.map(({ arguments: args }) => args), [["Authentication email delivery failed."]]);
+});
+
+test("authentication email delivery retries a transient provider failure", async (t) => {
+  let attempts = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    attempts += 1;
+    if (attempts < 3) return Response.json({ message: "temporary" }, { status: 500 });
+    return Response.json({ id: "email-test-id" });
+  });
+  const send = createResendDelivery({ apiKey, from: sender });
+  const auth = createFixture({ deliver: createAuthEmailDelivery(send), passwordReset: true });
+  assert.equal((await auth.handler(new Request(`${origin}/api/auth/sign-up/email`, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ name: "Test", email: recipient, password: "example-password1" }),
+  }))).status, 200);
+  assert.equal((await auth.handler(new Request(`${origin}/api/auth/request-password-reset`, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email: recipient }),
+  }))).status, 200);
+  assert.equal(attempts, 3);
 });
 
 test("email configuration rejects missing sender, credentials, or delivery function", () => {

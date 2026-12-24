@@ -4,6 +4,7 @@ import test from "node:test";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
+import { sameOriginPath } from "@ad-auth/core";
 import { createAuth, isEmailListed } from "@ad-auth/server";
 
 const baseConfig = {
@@ -28,6 +29,14 @@ function fixture(settings: Parameters<typeof createAuth>[0] = config) {
   return createAuth(settings, db);
 }
 
+test("same-origin paths reject protocol-relative and absolute URLs", () => {
+  assert.equal(sameOriginPath("/account"), "/account");
+  assert.equal(sameOriginPath("/verify-email?result=verified"), "/verify-email?result=verified");
+  assert.equal(sameOriginPath("//evil.example/account"), null);
+  assert.equal(sameOriginPath("https://evil.example/account"), null);
+  assert.equal(sameOriginPath("/\\evil.example"), null);
+});
+
 test("reject invalid deployment settings", () => {
   for (const overrides of [
     { secret: "short" },
@@ -35,6 +44,7 @@ test("reject invalid deployment settings", () => {
     { origin: "https://example.com/path" },
     { google: { clientId: "example", clientSecret: "" } },
     { google: { clientId: "example", clientSecret: "example", callbackPath: "callback/google" } },
+    { google: { clientId: "example", clientSecret: "example", callbackPath: "//evil.example/callback" } },
     { twoFactorPath: "https://evil.example/two-factor" },
     { twoFactorPath: "//evil.example/two-factor" },
   ]) {

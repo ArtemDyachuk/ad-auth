@@ -1,4 +1,5 @@
 const config = {
+  distDir: process.env.PLAYGROUND_DIST_DIR || ".next",
   transpilePackages: [
     "@ad-auth/core",
     "@ad-auth/email",

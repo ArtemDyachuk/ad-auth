@@ -6,6 +6,7 @@ body {
   background: #f2f5f7;
   color: #152537;
   font: 16px/1.55 system-ui;
+  color-scheme: light;
 }
 main {
   max-width: 28rem;
@@ -16,9 +17,13 @@ main {
   box-shadow: 0 8px 36px #1628390d;
   overflow-wrap: anywhere;
 }
-header {
-  font-weight: 700;
-  color: #006e63;
+main:has(.adAuthPage) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 span,
 p {
@@ -26,7 +31,7 @@ p {
   font-weight: 400;
 }
 h1 {
-  margin: 1.5rem 0 0;
+  margin: 0;
   letter-spacing: -0.04em;
 }
 h2 {
@@ -36,20 +41,22 @@ h2 {
 a {
   color: #006e63;
 }
-form label {
+form:not([data-auth-form]) label {
   display: block;
   margin: 0.85rem 0;
 }
-form input:not([type="checkbox"]) {
+form:not([data-auth-form]) input:not([type="checkbox"]) {
   display: block;
   width: 100%;
   margin-top: 0.25rem;
   padding: 0.65rem;
   border: 1px solid #9aaab3;
   border-radius: 8px;
+  background: white;
+  color: inherit;
   font: inherit;
 }
-nav {
+nav:not(.adAuthSwitch) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
@@ -59,7 +66,7 @@ section + section {
   border-top: 1px solid #d3dce0;
   margin-top: 1.5rem;
 }
-button {
+button:not([data-variant]) {
   width: 100%;
   padding: 0.8rem;
   margin: 0.35rem 0;
@@ -71,15 +78,15 @@ button {
   border-radius: 10px;
   cursor: pointer;
 }
-button[type="submit"],
-main > a + button {
+button[type="submit"]:not([data-variant]),
+main > a + button:not([data-variant]) {
   background: #006e63;
   color: white;
 }
-button:hover {
+button:not([data-variant]):hover {
   box-shadow: 0 0 0 2px #62bdb4;
 }
-button:disabled {
+button:not([data-variant]):disabled {
   opacity: 0.6;
   cursor: wait;
 }
@@ -100,4 +107,42 @@ form input[type="checkbox"] {
 }
 [role="alert"] {
   color: #922921;
+}
+.adAuthPage [role="alert"] {
+  color: var(--ad-auth-danger);
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #0f1418;
+    color: #e8eef2;
+    color-scheme: dark;
+  }
+  main:not(:has(.adAuthPage)) {
+    background: #171e24;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+  span,
+  p {
+    color: #9aadb8;
+  }
+  a {
+    color: #2dd4bf;
+  }
+  form:not([data-auth-form]) input:not([type="checkbox"]) {
+    border-color: #2b3842;
+    background: #12181d;
+    color: #e8eef2;
+  }
+  button:not([data-variant]) {
+    border-color: #2b3842;
+    background: #1c252c;
+  }
+  button[type="submit"]:not([data-variant]),
+  main > a + button:not([data-variant]) {
+    background: #0f766e;
+    color: white;
+  }
+  [role="alert"] {
+    color: #f0a0a0;
+  }
 }

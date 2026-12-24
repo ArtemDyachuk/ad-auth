@@ -1,4 +1,4 @@
-import { ResetPasswordForm } from "@ad-auth/react";
+import { AuthCard, ResetPasswordForm } from "@ad-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { emailEnabled, missingAuthSettings } from "../auth";
@@ -10,15 +10,19 @@ export default async function ResetPassword({ searchParams }: {
 }) {
   if (!emailEnabled || missingAuthSettings.length) redirect("/");
   const { token, error } = await searchParams;
+  const valid = typeof token === "string" && Boolean(token) && !error;
   return (
-    <>
-      <h1>Reset password</h1>
-      {typeof token === "string" && token && !error ? (
+    <AuthCard title="Reset password">
+      {valid ? (
         <ResetPasswordForm loginURL="/" />
       ) : (
-        <p role="alert">This reset link is missing, invalid, or expired.</p>
+        <>
+          <p className="adAuthAlert" role="alert">This reset link is missing, invalid, or expired.</p>
+          <div className="adAuthFooter">
+            <Link href="/forgot-password">Request a new reset link</Link>
+          </div>
+        </>
       )}
-      <Link href="/forgot-password">Request a new reset link</Link>
-    </>
+    </AuthCard>
   );
 }

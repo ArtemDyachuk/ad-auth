@@ -2,21 +2,22 @@
 import { useEffect, useState } from "react";
 import { AuthForm, PasswordField } from "./auth-form";
 import { authClient } from "./client";
+import { EmailField } from "./fields";
+import { safeCallbackURL } from "./callback.ts";
+import "./styles.css";
 
 export function RegistrationEmailForm() {
   return (
     <AuthForm
       label="Send verification link"
       success="Check your inbox for a link to verify your email and set a password."
+      resetOnSuccess={false}
       run={(fields) => authClient.$fetch("/registration/request", {
         method: "POST",
         body: { email: String(fields.get("email")).trim() },
       })}
     >
-      <label>
-        Email
-        <input name="email" type="email" autoComplete="email" required />
-      </label>
+      <EmailField id="email" autoComplete="email" autoFocus />
     </AuthForm>
   );
 }
@@ -37,15 +38,15 @@ export function RegistrationPasswordForm({ loginURL }: { loginURL: string }) {
     return () => { active = false; };
   }, []);
 
-  if (verified === undefined) return <p role="status">Checking your link…</p>;
-  if (!verified) return <p role="alert">This link is invalid or expired. Request another link.</p>;
+  if (verified === undefined) return <p className="adAuthNotice" role="status">Checking your link…</p>;
+  if (!verified) return <p className="adAuthAlert" role="alert">This link is invalid or expired. Request another link.</p>;
 
   return (
     <>
-      <p role="status">Email verified. Choose a password for {verified.email}.</p>
+      <p className="adAuthNotice" role="status">Email verified. Choose a password for {verified.email}.</p>
       <AuthForm
         label="Set password"
-        onSuccess={() => window.location.replace(loginURL)}
+        onSuccess={() => window.location.replace(safeCallbackURL(loginURL))}
         run={(fields) => authClient.signUp.email({
           email: verified.email,
           name: String(fields.get("name")).trim(),
@@ -53,10 +54,17 @@ export function RegistrationPasswordForm({ loginURL }: { loginURL: string }) {
           fetchOptions: { headers: { "x-registration-token": verified.token } },
         })}
       >
-        <label>
-          Name
-          <input name="name" autoComplete="name" maxLength={128} required />
-        </label>
+        <div className="adAuthField">
+          <label className="adAuthLabel" htmlFor="name">Name</label>
+          <input
+            id="name"
+            className="adAuthInput"
+            name="name"
+            autoComplete="name"
+            maxLength={128}
+            required
+          />
+        </div>
         <PasswordField />
       </AuthForm>
     </>

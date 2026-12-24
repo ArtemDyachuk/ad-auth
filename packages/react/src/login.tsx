@@ -2,6 +2,7 @@
 import { authClient } from "./client";
 import { Action } from "./action";
 import { PasskeySignIn } from "./passkey-sign-in";
+import { safeCallbackURL } from "./callback.ts";
 
 export function Login({
   callbackURL,
@@ -12,6 +13,7 @@ export function Login({
   google?: boolean;
   passkeys?: boolean;
 }) {
+  const nextURL = safeCallbackURL(callbackURL);
   return (
     <>
       {google && (
@@ -20,13 +22,13 @@ export function Login({
           run={() =>
             authClient.signIn.social({
               provider: "google",
-              callbackURL,
-              errorCallbackURL: callbackURL,
+              callbackURL: nextURL,
+              errorCallbackURL: nextURL,
             })
           }
         />
       )}
-      {passkeys && <PasskeySignIn callbackURL={callbackURL} />}
+      {passkeys && <PasskeySignIn callbackURL={nextURL} />}
     </>
   );
 }

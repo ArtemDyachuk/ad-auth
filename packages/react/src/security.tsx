@@ -3,6 +3,7 @@ import { authClient } from "./client";
 import { Action } from "./action";
 import { PasskeySettings } from "./passkey-settings";
 import { SignOut } from "./sign-out";
+import { safeCallbackURL } from "./callback.ts";
 
 export function SecuritySettings({
   signOutURL,
@@ -40,7 +41,7 @@ export function SecuritySettings({
         run={() => authClient.revokeOtherSessions()}
         onSuccess={() => window.location.reload()}
       />
-      <SignOut callbackURL={signOutURL} />
+      <SignOut callbackURL={safeCallbackURL(signOutURL)} />
     </>
   );
 }

@@ -2,14 +2,14 @@
 
 | Phase | Status | Scope |
 | --- | --- | --- |
-| 1. Classic authentication | Implemented | Email/password, verification and resend, password recovery/change, verified email changes, profiles, account deletion, and session management. Shared Resend delivery and branded templates cover verification, recovery, password changes and address changes. |
-| 2. Advanced authentication | Partial | Google, explicit Google linking, optional TOTP, recovery codes, and passkeys exist. Real-device review, Apple, and expanded linking/unlinking remain open. |
-| 3. Organizations and authorization | Planned | Organizations, membership, invitations, roles, permissions and tenant boundaries. Consumers own resource-level authorization. |
-| 4. Native mobile | Planned | iOS and Android, secure token storage, local biometrics and offline considerations. |
-| 5. Optional extensions | Planned | Additional email providers such as Amazon SES, alternative authentication engines, and enterprise SSO when a consumer needs them. |
+| 1. Classic authentication | Implemented | Email/password, verification, recovery, email change, profiles, deletion, sessions, and Resend mail |
+| 2. Advanced authentication | Partial | Google, explicit linking, TOTP, backup codes, and passkeys exist. Real-device review, Apple, and broader linking remain open |
+| 3. Organizations and authorization | Planned | Organizations, membership, invitations, roles, and tenant boundaries |
+| 4. Native mobile | Planned | iOS and Android, secure token storage, and local biometrics |
+| 5. Optional extensions | Planned | Other mail providers, other auth engines, and enterprise SSO when a consumer needs them |
+| 6. Audit log | Planned | Record security events without tokens, credentials, or unnecessary personal data |
+| 7. Browser e2e | Implemented | Playground checklist with a local mailbox, MongoDB fixtures, and a virtual authenticator |
 
-## v0.1 deployment checks
+## Before a consumer deploy
 
-Tests mock Resend. Verify delivery and sender configuration with controlled inboxes. Background delivery is best-effort and has no durable retries. Confirm a unique email index, MongoDB transaction support, trusted proxy headers, HTTPS and log redaction. Application data cleanup on deletion belongs to the consumer.
-
-The package verification script builds a clean Next.js consumer from versioned tarballs. Review the consumer’s email delivery, database, proxy and logging configuration before deployment. Plan account migration separately if a future consumer needs to retain existing identities.
+Tests mock Resend. Check real delivery, the unique email index, MongoDB transactions, trusted proxy headers, HTTPS, and log redaction. App-data cleanup on deletion belongs to the consumer. See [security](../SECURITY.md).

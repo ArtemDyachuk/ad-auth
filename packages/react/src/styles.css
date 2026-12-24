@@ -1,0 +1,423 @@
+:root,
+.adAuthPage {
+  --ad-auth-bg: #eef2f5;
+  --ad-auth-bg-glow: rgba(15, 118, 110, 0.12);
+  --ad-auth-fg: #12202b;
+  --ad-auth-muted: #5b6b76;
+  --ad-auth-border: #d5dee4;
+  --ad-auth-card: #ffffff;
+  --ad-auth-card-shadow: 0 18px 50px rgba(18, 32, 43, 0.08);
+  --ad-auth-surface: #f7fafb;
+  --ad-auth-method: #ffffff;
+  --ad-auth-method-hover: #f3f7f8;
+  --ad-auth-accent: #0f766e;
+  --ad-auth-accent-strong: #0b5f59;
+  --ad-auth-accent-fg: #ffffff;
+  --ad-auth-danger: #9f2d2d;
+  --ad-auth-danger-bg: #fbeeee;
+  --ad-auth-success: #0f6b45;
+  --ad-auth-success-bg: #e8f6ef;
+  --ad-auth-focus: rgba(15, 118, 110, 0.28);
+}
+
+.adAuthPage {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(circle at top, var(--ad-auth-bg-glow), transparent 42%),
+    var(--ad-auth-bg);
+  color: var(--ad-auth-fg);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  .adAuthPage {
+    --ad-auth-bg: #0f1418;
+    --ad-auth-bg-glow: rgba(45, 212, 191, 0.12);
+    --ad-auth-fg: #e8eef2;
+    --ad-auth-muted: #9aadb8;
+    --ad-auth-border: #2b3842;
+    --ad-auth-card: #171e24;
+    --ad-auth-card-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    --ad-auth-surface: #12181d;
+    --ad-auth-method: #1c252c;
+    --ad-auth-method-hover: #243038;
+    --ad-auth-accent: #2dd4bf;
+    --ad-auth-accent-strong: #5eead4;
+    --ad-auth-accent-fg: #06201c;
+    --ad-auth-danger: #f0a0a0;
+    --ad-auth-danger-bg: #3a2222;
+    --ad-auth-success: #86efac;
+    --ad-auth-success-bg: #1b3328;
+    --ad-auth-focus: rgba(45, 212, 191, 0.28);
+    color-scheme: dark;
+  }
+}
+
+.dark,
+.dark .adAuthPage,
+[data-theme="dark"],
+[data-theme="dark"] .adAuthPage {
+  --ad-auth-bg: #0f1418;
+  --ad-auth-bg-glow: rgba(45, 212, 191, 0.12);
+  --ad-auth-fg: #e8eef2;
+  --ad-auth-muted: #9aadb8;
+  --ad-auth-border: #2b3842;
+  --ad-auth-card: #171e24;
+  --ad-auth-card-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  --ad-auth-surface: #12181d;
+  --ad-auth-method: #1c252c;
+  --ad-auth-method-hover: #243038;
+  --ad-auth-accent: #2dd4bf;
+  --ad-auth-accent-strong: #5eead4;
+  --ad-auth-accent-fg: #06201c;
+  --ad-auth-danger: #f0a0a0;
+  --ad-auth-danger-bg: #3a2222;
+  --ad-auth-success: #86efac;
+  --ad-auth-success-bg: #1b3328;
+  --ad-auth-focus: rgba(45, 212, 191, 0.28);
+  color-scheme: dark;
+}
+
+.light,
+.light .adAuthPage,
+[data-theme="light"],
+[data-theme="light"] .adAuthPage {
+  --ad-auth-bg: #eef2f5;
+  --ad-auth-bg-glow: rgba(15, 118, 110, 0.12);
+  --ad-auth-fg: #12202b;
+  --ad-auth-muted: #5b6b76;
+  --ad-auth-border: #d5dee4;
+  --ad-auth-card: #ffffff;
+  --ad-auth-card-shadow: 0 18px 50px rgba(18, 32, 43, 0.08);
+  --ad-auth-surface: #f7fafb;
+  --ad-auth-method: #ffffff;
+  --ad-auth-method-hover: #f3f7f8;
+  --ad-auth-accent: #0f766e;
+  --ad-auth-accent-strong: #0b5f59;
+  --ad-auth-accent-fg: #ffffff;
+  --ad-auth-danger: #9f2d2d;
+  --ad-auth-danger-bg: #fbeeee;
+  --ad-auth-success: #0f6b45;
+  --ad-auth-success-bg: #e8f6ef;
+  --ad-auth-focus: rgba(15, 118, 110, 0.28);
+  color-scheme: light;
+}
+
+.adAuthCard {
+  width: min(100%, 24.5rem);
+  padding: 28px 24px 24px;
+  border: 1px solid var(--ad-auth-border);
+  border-radius: 22px;
+  background: var(--ad-auth-card);
+  box-shadow: var(--ad-auth-card-shadow);
+}
+
+.adAuthTitle {
+  margin: 0 0 22px;
+  color: var(--ad-auth-fg);
+  font-size: 1.7rem;
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.adAuthTitle:has(+ .adAuthAlert),
+.adAuthTitle:has(+ .adAuthNotice) {
+  margin-bottom: 14px;
+}
+
+.adAuth {
+  display: flex;
+  flex-direction: column;
+  color: var(--ad-auth-fg);
+}
+
+.adAuthPage span,
+.adAuthPage p,
+.adAuthPage h1,
+.adAuthPage label,
+.adAuthPage a {
+  color: inherit;
+}
+
+.adAuthPage .adAuthForgot,
+.adAuthPage .adAuthFooter a {
+  color: var(--ad-auth-accent);
+}
+
+.adAuthMethods {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adAuthMethodBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adAuthMethod,
+.adAuthSubmit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.adAuthMethod {
+  position: relative;
+  border: 1px solid var(--ad-auth-border);
+  background: var(--ad-auth-method);
+  color: var(--ad-auth-fg);
+}
+
+.adAuthMethod:hover:not(:disabled) {
+  background: var(--ad-auth-method-hover);
+}
+
+.adAuthMethod[aria-expanded="true"],
+.adAuthMethod[data-active="true"] {
+  border-color: var(--ad-auth-accent);
+  background: color-mix(in srgb, var(--ad-auth-accent) 12%, var(--ad-auth-method));
+  box-shadow: 0 0 0 3px var(--ad-auth-focus);
+}
+
+.adAuthMethod[aria-expanded="true"]:hover:not(:disabled),
+.adAuthMethod[data-active="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ad-auth-accent) 16%, var(--ad-auth-method));
+}
+
+.adAuthAccordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms ease;
+}
+
+.adAuthAccordion[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.adAuthAccordionInner {
+  overflow: hidden;
+  padding: 4px;
+  margin: -4px;
+}
+
+.adAuthForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adAuthAccordion .adAuthForm {
+  padding-top: 14px;
+}
+
+.adAuthField {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.adAuthLabel {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ad-auth-fg);
+}
+
+.adAuthHint {
+  color: var(--ad-auth-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.adAuthForm label:not(.adAuthLabel) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--ad-auth-fg);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.adAuthForm label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.adAuthForm input:not([type="checkbox"]):not(.adAuthInput) {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--ad-auth-border);
+  border-radius: 12px;
+  background: var(--ad-auth-surface);
+  color: var(--ad-auth-fg);
+  font: inherit;
+}
+
+.adAuthForm input:not([type="checkbox"]):not(.adAuthInput):focus {
+  border-color: var(--ad-auth-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ad-auth-focus);
+}
+
+.adAuthInput {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--ad-auth-border);
+  border-radius: 12px;
+  background: var(--ad-auth-surface);
+  color: var(--ad-auth-fg);
+  font: inherit;
+}
+
+.adAuthPasswordWrap {
+  position: relative;
+}
+
+.adAuthPasswordInput {
+  padding-right: 44px;
+}
+
+.adAuthEye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ad-auth-muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.adAuthEye:hover {
+  color: var(--ad-auth-fg);
+  background: color-mix(in srgb, var(--ad-auth-fg) 8%, transparent);
+}
+
+.adAuthInput:focus {
+  border-color: var(--ad-auth-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ad-auth-focus);
+}
+
+.adAuthSubmit {
+  margin-top: 2px;
+  border: 0;
+  background: var(--ad-auth-accent);
+  color: var(--ad-auth-accent-fg);
+}
+
+.adAuthSubmit:hover:not(:disabled) {
+  background: var(--ad-auth-accent-strong);
+}
+
+.adAuthMethod:disabled,
+.adAuthSubmit:disabled,
+.adAuthEye:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.adAuthForgot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--ad-auth-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adAuthForgot:hover {
+  text-decoration: underline;
+}
+
+.adAuthAlert,
+.adAuthNotice {
+  margin: 0 0 16px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.adAuthFooter {
+  margin-top: 16px;
+}
+
+.adAuthFooter a {
+  color: var(--ad-auth-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adAuthFooter a:hover {
+  text-decoration: underline;
+}
+
+.adAuthPage .adAuthAlert,
+.adAuthAlert {
+  border: 1px solid color-mix(in srgb, var(--ad-auth-danger) 28%, transparent);
+  background: var(--ad-auth-danger-bg);
+  color: var(--ad-auth-danger);
+}
+
+.adAuthPage .adAuthNotice,
+.adAuthNotice {
+  border: 1px solid color-mix(in srgb, var(--ad-auth-success) 28%, transparent);
+  background: var(--ad-auth-success-bg);
+  color: var(--ad-auth-fg);
+}
+
+.adAuthGoogleMark {
+  display: inline-flex;
+}
+
+.adAuthGoogleMark svg {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adAuthAccordion {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .adAuthPage {
+    align-items: flex-start;
+    padding: 20px 12px 32px;
+  }
+
+  .adAuthCard {
+    padding: 24px 18px 20px;
+  }
+}

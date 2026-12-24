@@ -1,4 +1,5 @@
 import "server-only";
+import { appendFile } from "node:fs/promises";
 import { MongoClient } from "mongodb";
 import { after } from "next/server";
 import { createResendDelivery } from "@ad-auth/email";
@@ -19,15 +20,18 @@ const mailEnv = {
   RESEND_API_KEY: process.env.RESEND_API_KEY?.trim() ?? "",
   EMAIL_FROM: process.env.EMAIL_FROM?.trim() ?? "",
 };
+const testMailbox = process.env.AUTH_TEST_MAILBOX?.trim() ?? "";
 
 // Accept the original explicit opt-out and enable mail when credentials are supplied.
 export const emailEnabled = process.env.AUTH_EMAIL_ENABLED !== "false" && Boolean(
-  mailEnv.RESEND_API_KEY || mailEnv.EMAIL_FROM ||
+  testMailbox || mailEnv.RESEND_API_KEY || mailEnv.EMAIL_FROM ||
   process.env.AUTH_EMAIL_ENABLED === "true" || process.env.AUTH_REQUIRE_VERIFIED_EMAIL === "true"
 );
 export const requireVerifiedEmail = emailEnabled && process.env.AUTH_REQUIRE_VERIFIED_EMAIL !== "false";
 
-export const missingAuthSettings = Object.entries(emailEnabled ? { ...env, ...mailEnv } : env)
+export const missingAuthSettings = Object.entries(
+  emailEnabled && !testMailbox ? { ...env, ...mailEnv } : env,
+)
   .filter(([, value]) => !value)
   .map(([key]) => key);
 if (process.env.AUTH_REQUIRE_VERIFIED_EMAIL === "true" && !emailEnabled) {
@@ -57,17 +61,25 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
       allowSignUp: process.env.ALLOWED_EMAILS?.trim()
         ? (email) => isEmailListed(email, process.env.ALLOWED_EMAILS)
         : undefined,
-      google: googleEnabled ? google : undefined,
+      google: googleEnabled ? { ...google, callbackPath: "/google/callback" } : undefined,
       passkeys: true,
       totp: true,
       deleteAccount: true,
       clientIp: process.env.VERCEL ? "vercel" : undefined,
       email: emailEnabled
         ? {
-            deliver: createAuthEmailDelivery(createResendDelivery({
-              apiKey: mailEnv.RESEND_API_KEY,
-              from: mailEnv.EMAIL_FROM,
-            })),
+            deliver: testMailbox
+              ? async (message) => {
+                  await appendFile(testMailbox, JSON.stringify({
+                    kind: message.kind,
+                    to: message.to,
+                    url: message.url ?? null,
+                  }) + "\n");
+                }
+              : createAuthEmailDelivery(createResendDelivery({
+                  apiKey: mailEnv.RESEND_API_KEY,
+                  from: mailEnv.EMAIL_FROM,
+                })),
             registrationPath: "/register/password",
             verification: requireVerifiedEmail ? "required" : "optional",
             passwordReset: true,

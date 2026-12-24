@@ -24,6 +24,20 @@ export function isEmailListed(
   return Boolean(normalized) && parseEmailList(list).includes(normalized);
 }
 
+/** Same-origin path, including an optional query or hash. Rejects protocol-relative URLs. */
+export function sameOriginPath(value: string): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
+  try {
+    const url = new URL(trimmed, "https://ad-auth.invalid");
+    if (url.origin !== "https://ad-auth.invalid" || url.username || url.password) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+
 export function passwordIssue(password: string, email?: string | null): string | null {
   if (password.length < 8 || password.length > 64) return "Use 8 to 64 characters.";
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
@@ -109,10 +123,10 @@ export function validateConfig(config: AuthConfig) {
   ) {
     throw new Error("Google requires both a client ID and a client secret");
   }
-  if (config.google?.callbackPath && !config.google.callbackPath.startsWith("/")) {
-    throw new Error("Google callbackPath must start with /");
+  if (config.google?.callbackPath && !sameOriginPath(config.google.callbackPath)) {
+    throw new Error("Google callbackPath must be a same-origin path");
   }
-  if (config.twoFactorPath && (!config.twoFactorPath.startsWith("/") || config.twoFactorPath.startsWith("//"))) {
+  if (config.twoFactorPath && !sameOriginPath(config.twoFactorPath)) {
     throw new Error("twoFactorPath must be a same-origin path");
   }
   if (config.totp && !config.emailAndPassword) {

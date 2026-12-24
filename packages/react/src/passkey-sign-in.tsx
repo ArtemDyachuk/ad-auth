@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "./client";
+import { safeCallbackURL } from "./callback.ts";
 
 function cancelled(error: object | null | undefined) {
   const code = error && "code" in error && typeof error.code === "string" ? error.code : "";
@@ -22,7 +23,7 @@ export function PasskeySignIn({ callbackURL }: { callbackURL: string }) {
           : "Could not sign in with a passkey. Try again.");
         return;
       }
-      window.location.assign(callbackURL);
+      window.location.assign(safeCallbackURL(callbackURL));
     } catch {
       setError("Could not sign in with a passkey. Try again.");
     } finally {

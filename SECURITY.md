@@ -1,16 +1,41 @@
-# Security review
+# Security
 
 Use isolated test accounts and credentials. This library has not had an independent security audit.
 
-- Use HTTPS outside localhost and a distinct random secret for each deployment. Keep the fixed application origin and use same-origin browser callbacks.
-- Better Auth owns passwords, cookies, origin checks, verification links, and sessions. Verification links expire after one hour. Password reset links expire after 30 minutes, are single-use, and revoke all sessions on success. The playground's password-change form revokes other sessions. Email providers never receive passwords or session credentials.
-- Enable database transactions in production. Standalone MongoDB is supported for development. Verify database indexes and use a replica set or Atlas where atomic recovery operations are required.
-- Require password reauthentication for account deletion when the account has a password. Google-only accounts delete with a fresh session. Google linking stays explicit. Set the email verification policy per application. Changing email or listing sessions requires a sign-in within 15 minutes. Verify the new address before activation and notify the previous inbox afterward. Enforce a unique user email index, including during concurrent registrations and address changes. Review application-side cleanup and authorization separately.
-- When email changes and password recovery are both enabled, reset links are tied to the address that requested them. Completing an address change invalidates outstanding links sent to the previous address. After upgrading, request a fresh link if an older link fails. Adapters with a fixed schema need the optional `resetEmail` field on Better Auth’s verification model.
-- Keep database-backed rate limits enabled. On Vercel, set `clientIp: "vercel"` so auth trusts only `x-vercel-forwarded-for`. On other hosts, configure `clientIp` for the headers and IPs of your actual trusted proxies, and prevent clients from reaching the origin directly or supplying those headers. Requests with no resolved client IP can share a rate-limit bucket.
-- Exclude auth request bodies, cookies, and token-bearing URLs from production application, proxy and analytics logs. Disable Resend debug logging, keep credentials server-side and exclude auth links from analytics and link tracking. The playground disables Next.js request logging and strips raw session tokens from its browser session responses.
-- Optional TOTP requires the current password to enable, disable, or replace backup codes. Enrollment is inactive until a current authenticator code is verified. Render QR codes locally from the `otpauth` URI. Keep TOTP secrets, backup codes, and setup URIs out of logs. `mongoDatabase` enforces a unique `twoFactor.userId` index and removes a later non-unique copy of that index.
-- Optional passkeys require a signed-in session to register or delete. User verification is required. Keep at least one sign-in method. Passkey sign-in does not start a TOTP challenge. Passkeys are bound to the application hostname.
-- Review account recovery, deployment settings, and tenant isolation before using the library for sensitive or multi-tenant applications.
+## Deployment
 
-Report issues privately to the repository owner. Exclude secrets and real account data.
+- Use HTTPS outside localhost.
+- Give each deployment its own random `BETTER_AUTH_SECRET` and a fixed application origin.
+- Use same-origin browser callbacks.
+- Enable MongoDB transactions in production. Standalone MongoDB is for development.
+- Verify the unique user email index.
+- Keep database-backed rate limits enabled.
+- On Vercel, set `clientIp: "vercel"`. Other hosts must configure the trusted proxy headers or addresses.
+
+## Auth behavior
+
+Better Auth owns passwords, cookies, origin checks, verification links, and sessions.
+
+- Verification links expire after one hour.
+- Password reset links expire after 30 minutes, work once, and revoke all sessions.
+- Changing a password always revokes other sessions. Adding a first password uses the same password rules as sign-up.
+- Changing email or listing sessions requires a sign-in within 15 minutes.
+- Browser callbacks must be same-origin paths.
+- Password accounts reauthenticate to delete the account. Google-only accounts delete with a fresh session.
+- Google linking stays explicit.
+- Email changes verify the new address first, then notify the previous inbox.
+- Reset links are bound to the address that requested them. An email change invalidates outstanding links sent to the old address.
+- Adapters with a fixed schema need the optional `resetEmail` field on Better Auth’s verification model.
+
+## Optional methods
+
+- TOTP requires the current password to enable, disable, or replace backup codes. Enrollment stays inactive until a current code is verified. Email and SMS one-time codes stay off. `mongoDatabase` connects, then keeps a unique `twoFactor.userId` index. Account deletion removes the TOTP row.
+- Passkeys require a signed-in session to register or delete, and user verification to sign in. Keep at least one sign-in method. Passkeys are bound to the application hostname. Account deletion removes leftover passkey rows.
+
+## Logs and secrets
+
+Keep credentials, cookies, verification links, reset links, TOTP secrets, and backup codes out of production logs, analytics, and source control. Keep mail credentials on the server.
+
+## Reporting
+
+Report issues privately to the repository owner. Leave out secrets and real account data. Review recovery, deployment settings, and tenant isolation before using the library for sensitive or multi-tenant apps.

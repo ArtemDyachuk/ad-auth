@@ -1,6 +1,7 @@
 "use client";
 import { AuthForm, PasswordField } from "./auth-form";
 import { authClient } from "./client";
+import { safeCallbackURL } from "./callback.ts";
 
 export function ProfileForm({ name, image }: { name: string; image?: string | null }) {
   return (
@@ -33,11 +34,11 @@ export function ChangeEmailForm({ callbackURL }: { callbackURL: string }) {
   return (
     <AuthForm
       label="Request email change"
-      success="If the change can proceed, check the new address for a verification link."
+      success="Check the new address for a verification link."
       run={async (fields) => {
         const result = await authClient.changeEmail({
           newEmail: String(fields.get("email")).trim(),
-          callbackURL,
+          callbackURL: safeCallbackURL(callbackURL),
         });
         if (result.error?.code === "SESSION_NOT_FRESH") {
           return { error: { message: "Sign out and sign in again before changing your email." } };
@@ -75,7 +76,7 @@ export function DeleteAccountForm({ callbackURL }: { callbackURL: string }) {
     <AuthForm
       label="Permanently delete account"
       run={(fields) => authClient.deleteUser({ password: String(fields.get("currentPassword")) })}
-      onSuccess={() => window.location.replace(callbackURL)}
+      onSuccess={() => window.location.replace(safeCallbackURL(callbackURL))}
     >
       <PasswordField current />
       <label>

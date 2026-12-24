@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { authClient } from "./client";
 import { isTwoFactorRedirect, rememberTwoFactorEmail } from "./totp.ts";
+import { safeCallbackURL } from "./callback.ts";
 
 export function EmailPasswordForm({
   callbackURL,
@@ -21,6 +22,9 @@ export function EmailPasswordForm({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const label = registering ? "Create account" : "Sign in";
+  const nextURL = safeCallbackURL(callbackURL);
+  const nextTwoFactorURL = safeCallbackURL(twoFactorURL, "/two-factor");
+  const nextVerificationURL = verificationURL ? safeCallbackURL(verificationURL) : undefined;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +47,7 @@ export function EmailPasswordForm({
             name,
             email,
             password,
-            callbackURL: verificationURL,
+            callbackURL: nextVerificationURL,
           })
         : await authClient.signIn.email({ email, password });
 
@@ -53,13 +57,13 @@ export function EmailPasswordForm({
         form.reset();
         setRegistering(false);
         setNotice(requireVerifiedEmail
-          ? "If registration can proceed, check your inbox to verify your email before signing in."
+          ? "Check your inbox to verify your email before signing in."
           : "You can now try signing in with your email and password.");
       } else if (isTwoFactorRedirect(result.data)) {
         rememberTwoFactorEmail(email);
-        window.location.replace(twoFactorURL);
+        window.location.replace(nextTwoFactorURL);
       } else {
-        window.location.replace(callbackURL);
+        window.location.replace(nextURL);
       }
     } catch {
       setError(`${label} failed. Please try again.`);

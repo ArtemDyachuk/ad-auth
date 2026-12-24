@@ -43,15 +43,40 @@ export async function ensureAuthIndexes(db: Db) {
   }
 }
 
-function scheduleAuthIndexes(db: Db) {
+async function totpIndexReady(db: Db) {
+  const indexes = await db.collection("twoFactor").indexes().catch((error: { codeName?: string }) => {
+    if (error?.codeName === "NamespaceNotFound") return [];
+    throw error;
+  });
+  const userIdIndexes = indexes.filter((index) => index.name !== "_id_" && sameIndexKey(index.key, { userId: 1 }));
+  return userIdIndexes.length === 1 && userIdIndexes[0]?.unique === true;
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function scheduleAuthIndexes(client: MongoClient, db: Db) {
   // The Mongo adapter creates a non-unique twoFactor.userId index asynchronously.
-  // Recheck for a few seconds so that later create cannot leave both indexes in place.
+  // Recheck briefly so that later create cannot leave both indexes in place.
   void (async () => {
     try {
-      for (let attempt = 0; attempt < 8; attempt += 1) {
-        await ensureAuthIndexes(db);
-        if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 400));
+      await client.connect();
+      let lastError: unknown;
+      let stable = 0;
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        try {
+          await ensureAuthIndexes(db);
+          lastError = undefined;
+          stable = await totpIndexReady(db) ? stable + 1 : 0;
+          if (stable >= 2) return;
+        } catch (error) {
+          lastError = error;
+          stable = 0;
+        }
+        if (attempt < 5) await wait(400);
       }
+      if (lastError) throw lastError;
     } catch {
       console.error("Authentication index setup failed.");
     }
@@ -63,7 +88,7 @@ export function mongoDatabase(
   { transaction = true } = {},
 ) {
   const db = client.db();
-  scheduleAuthIndexes(db);
+  scheduleAuthIndexes(client, db);
   return mongodbAdapter(db, { client, transaction });
 }
 
@@ -125,9 +150,20 @@ export function createAuth(
   async function deliver(to: string, content: AuthEmailContent) {
     if (!email) return;
     // Keep provider failures and their potentially sensitive details out of auth responses.
-    const task = Promise.resolve()
-      .then(() => email.deliver({ ...content, to, appName: config.appName }))
-      .catch(() => console.error("Authentication email delivery failed."));
+    const task = Promise.resolve().then(async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await email.deliver({ ...content, to, appName: config.appName });
+          return;
+        } catch {
+          if (attempt === 2) {
+            console.error("Authentication email delivery failed.");
+            return;
+          }
+          await wait(100 * (attempt + 1));
+        }
+      }
+    });
     if (email.waitUntil) email.waitUntil(task);
     else await task;
   }
@@ -285,7 +321,18 @@ export function createAuth(
           assertPassword(ctx.body?.password, typeof ctx.body?.email === "string" ? ctx.body.email : null);
         }
         if (ctx.path === "/change-password") {
-          assertPassword(ctx.body?.newPassword, ctx.context.session?.user.email);
+          if (ctx.body && typeof ctx.body === "object") ctx.body.revokeOtherSessions = true;
+          const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+          assertPassword(ctx.body?.newPassword, session?.user.email);
+        }
+        // setPassword is server-only, so Better Auth reports its path as "/".
+        if ((ctx.path === "/set-password" || ctx.path === "/")
+          && ctx.body && typeof ctx.body === "object"
+          && "newPassword" in ctx.body
+          && !("currentPassword" in ctx.body)
+          && !("token" in ctx.body)) {
+          const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+          assertPassword(ctx.body.newPassword, session?.user.email);
         }
         if (ctx.path === "/reset-password") {
           const token = typeof ctx.body?.token === "string" ? ctx.body.token : "";

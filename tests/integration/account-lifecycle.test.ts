@@ -168,7 +168,7 @@ test("profile updates, password changes and deletion enforce authentication", as
   assert.equal((await call("update-user", { image: null }, cookie)).status, 200);
   assert.equal((await read(cookie))?.user.image, null);
 
-  const change = { currentPassword: password, newPassword, revokeOtherSessions: true };
+  const change = { currentPassword: password, newPassword };
   assert.equal((await call("change-password", change)).status, 401);
   assert.equal((await call("change-password", { ...change, currentPassword: "wrong" }, cookie)).status, 400);
   assert.equal(messages.some(({ kind }) => kind === "password-changed"), false);
@@ -233,7 +233,7 @@ test("browser session responses can omit tokens while server-side revocation ret
   assert.equal(browser.token, undefined);
   assert.ok(server.token);
 
-  const changed = await call("change-password", { currentPassword: password, newPassword, revokeOtherSessions: true }, cookie);
+  const changed = await call("change-password", { currentPassword: password, newPassword }, cookie);
   assert.equal(changed.status, 200);
   assert.equal((await changed.json()).token, undefined);
   assert.equal(await read(cookie), null);

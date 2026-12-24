@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { authClient } from "./client";
 import { HiddenUsername, TotpCodeField } from "./totp-fields";
 import { readTwoFactorEmail, subscribeTwoFactorEmail } from "./totp.ts";
+import { safeCallbackURL } from "./callback.ts";
 
 export function TotpChallengeForm({
   callbackURL,
@@ -32,7 +33,7 @@ export function TotpChallengeForm({
         setError(result.error.message || "That code did not match. Try again.");
         return;
       }
-      window.location.replace(callbackURL);
+      window.location.replace(safeCallbackURL(callbackURL));
     } catch {
       setError("Could not verify that code.");
     } finally {

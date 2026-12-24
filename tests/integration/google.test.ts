@@ -111,6 +111,9 @@ test("a Google-only account can set a password and unlink Google afterward", asy
     () => auth.api.unlinkAccount({ headers, body: { accountId: accounts[0]!.id } }),
   );
 
+  await assert.rejects(
+    () => auth.api.setPassword({ headers, body: { newPassword: "password" } }),
+  );
   await auth.api.setPassword({ headers, body: { newPassword: password } });
   const signedIn = await auth.handler(new Request(origin + "/api/auth/sign-in/email", {
     method: "POST",
