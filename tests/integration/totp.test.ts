@@ -184,6 +184,30 @@ test("disable TOTP and delete leftover authenticator rows", async () => {
   assert.equal(db.user.some((user) => user.id === session.user.id), false);
 });
 
+test("unreadable TOTP secrets fail closed and can be reset after sign-in", async () => {
+  const { db, call } = fixture();
+  const enrolled = await enroll(call, await registerAndSignIn(call));
+  assert.equal((await call("sign-out", {}, enrolled.cookie)).status, 200);
+
+  const row = db.twoFactor[0];
+  assert.ok(row);
+  row.secret = "unreadable-secret";
+  row.backupCodes = "unreadable-backup-codes";
+
+  const pending = cookieJar(await call("sign-in/email", { email, password }));
+  const rejected = await call("two-factor/verify-totp", { code: "000000" }, pending);
+  assert.equal(rejected.status, 400);
+  const rejectedBody = await rejected.json() as { code?: string; message?: string };
+  assert.equal(rejectedBody.code, "TWO_FACTOR_UNREADABLE");
+  assert.match(rejectedBody.message ?? "", /reset it to continue/i);
+
+  const recovered = await call("two-factor/recover-unreadable", {}, pending);
+  assert.equal(recovered.status, 200);
+  const cookie = cookieJar(recovered, pending);
+  assert.equal((await (await call("get-session", undefined, cookie)).json() as { user: { twoFactorEnabled?: boolean } }).user.twoFactorEnabled, false);
+  assert.equal(db.twoFactor.length, 0);
+});
+
 test("email OTP endpoints stay closed when only TOTP is enabled", async () => {
   const { call } = fixture();
   const cookie = await registerAndSignIn(call);

@@ -10,7 +10,12 @@ export function nextAuth(getAuth: () => Auth) {
   );
 
   async function getSession() {
-    return getAuth().api.getSession({ headers: await headers() });
+    try {
+      return await getAuth().api.getSession({ headers: await headers() });
+    } catch {
+      console.error("Session lookup failed.");
+      return null;
+    }
   }
 
   async function requireSession(loginPath = "/") {

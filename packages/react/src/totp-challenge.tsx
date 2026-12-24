@@ -17,6 +17,7 @@ export function TotpChallengeForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [backup, setBackup] = useState(false);
+  const [canReset, setCanReset] = useState(false);
   const storedEmail = useSyncExternalStore(subscribeTwoFactorEmail, readTwoFactorEmail, () => "");
   const username = email || storedEmail;
 
@@ -27,11 +28,13 @@ export function TotpChallengeForm({
     const trustDevice = fields.get("trustDevice") === "on";
     setBusy(true);
     setError("");
+    setCanReset(false);
     try {
       const result = backup
         ? await authClient.twoFactor.verifyBackupCode({ code, trustDevice })
         : await authClient.twoFactor.verifyTotp({ code, trustDevice });
       if (result.error) {
+        setCanReset(result.error.code === "TWO_FACTOR_UNREADABLE" && /reset it to continue/i.test(result.error.message ?? ""));
         setError(authErrorMessage(
           result.error,
           backup ? "That backup code did not match. Try again." : "That code did not match. Try again.",
@@ -79,6 +82,32 @@ export function TotpChallengeForm({
         {backup ? "Use an authenticator code" : "Use a backup code"}
       </button>
       {error ? <p className="adAuthAlert" role="alert">{error}</p> : null}
+      {canReset ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            setError("");
+            void fetch("/api/auth/two-factor/recover-unreadable", {
+              method: "POST",
+              credentials: "include",
+            }).then(async (response) => {
+              if (!response.ok) {
+                setError("Could not reset the authenticator. Sign in again.");
+                setCanReset(true);
+                return;
+              }
+              window.location.replace(safeCallbackURL(callbackURL));
+            }).catch(() => {
+              setError("Could not reset the authenticator. Sign in again.");
+              setCanReset(true);
+            }).finally(() => setBusy(false));
+          }}
+        >
+          Reset authenticator and continue
+        </button>
+      ) : null}
     </form>
   );
 }

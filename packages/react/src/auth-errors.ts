@@ -26,6 +26,9 @@ export function authErrorMessage(error: AuthError, fallback: string) {
   if (error?.code === "INVALID_TWO_FACTOR_COOKIE" || error?.message === "Invalid two factor cookie") {
     return "This sign-in step expired. Sign in again.";
   }
+  if (error?.code === "TWO_FACTOR_UNREADABLE") {
+    return error.message || "This authenticator can no longer be read. Reset it to continue.";
+  }
   if (error?.code === "account_not_linked" || error?.message === "account not linked") {
     return "This email already has an account. Sign in with your password, then link Google in security settings.";
   }

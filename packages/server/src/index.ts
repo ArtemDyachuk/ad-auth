@@ -9,6 +9,7 @@ import type { Db, MongoClient } from "mongodb";
 import { passwordIssue, resolveClientIp, validateConfig, type AuthConfig, type AuthEmailContent } from "@ad-auth/core";
 
 import { consumeRegistration, emailRegistration } from "./registration.ts";
+import { rejectUnreadableTwoFactor, unreadableTwoFactorRecovery } from "./two-factor-recovery.ts";
 
 export type { AllowSignUp, AuthConfig, AuthEmailDelivery, AuthEmailMessage, ClientIpConfig } from "@ad-auth/core";
 export { isEmailListed, parseEmailList, parseTotpUri, passwordIssue, resolveClientIp } from "@ad-auth/core";
@@ -57,26 +58,16 @@ function wait(ms: number) {
 }
 
 function scheduleAuthIndexes(client: MongoClient, db: Db) {
-  // The Mongo adapter creates a non-unique twoFactor.userId index asynchronously.
-  // Recheck briefly so that later create cannot leave both indexes in place.
+  // The Mongo adapter may create a non-unique twoFactor.userId index.
+  // One follow-up pass replaces it. Consumers retry this on the next request.
   void (async () => {
     try {
       await client.connect();
-      let lastError: unknown;
-      let stable = 0;
-      for (let attempt = 0; attempt < 6; attempt += 1) {
-        try {
-          await ensureAuthIndexes(db);
-          lastError = undefined;
-          stable = await totpIndexReady(db) ? stable + 1 : 0;
-          if (stable >= 2) return;
-        } catch (error) {
-          lastError = error;
-          stable = 0;
-        }
-        if (attempt < 5) await wait(400);
+      await ensureAuthIndexes(db);
+      if (!await totpIndexReady(db)) {
+        await wait(400);
+        await ensureAuthIndexes(db);
       }
-      if (lastError) throw lastError;
     } catch {
       console.error("Authentication index setup failed.");
     }
@@ -369,6 +360,7 @@ export function createAuth(
         if (config.totp && (ctx.path === "/two-factor/send-otp" || ctx.path === "/two-factor/verify-otp")) {
           throw APIError.fromStatus("BAD_REQUEST", { message: "Email codes are not enabled." });
         }
+        if (config.totp) await rejectUnreadableTwoFactor(ctx);
         if (config.totp && ctx.path === "/two-factor/enable" && ctx.body && typeof ctx.body === "object") {
           ctx.body.method = "totp";
           delete ctx.body.issuer;
@@ -484,7 +476,7 @@ export function createAuth(
             },
           }),
         ] : []),
-      ...(config.totp ? [twoFactor({ issuer: config.appName })] : []),
+      ...(config.totp ? [twoFactor({ issuer: config.appName }), unreadableTwoFactorRecovery()] : []),
     ],
   });
 
