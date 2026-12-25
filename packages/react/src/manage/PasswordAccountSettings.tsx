@@ -53,9 +53,7 @@ export function PasswordAccountSettings({
       <SecuritySectionHeader
         icon={<KeyRound size={18} />}
         title="Password"
-        badge={hasPassword ? undefined : "Off"}
-        checked={hasPassword}
-        on={hasPassword}
+        description={hasPassword ? "Configured" : "Not configured"}
         action={(
           <button
             className={`${styles.secondary} ${styles.cardAction}${open ? ` ${styles.cardActionActive}` : ""}`}

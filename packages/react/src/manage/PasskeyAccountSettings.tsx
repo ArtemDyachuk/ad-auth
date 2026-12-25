@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Fingerprint, Pencil, Trash2 } from "lucide-react";
+import { Fingerprint, Pencil } from "lucide-react";
 import { authClient } from "../client";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ReauthDialog } from "./ReauthDialog";
-import { SecurityIconAction } from "./SecurityIconAction";
 import { SecuritySectionHeader } from "./SecuritySectionHeader";
+import { resumePendingReauth, writePendingReauth } from "./pending-reauth";
 import styles from "./AuthForm.module.css";
 
 const REAUTH_KEY = "ad-auth.passkey-reauth";
@@ -36,26 +36,15 @@ function addedOn(value: string | Date | null | undefined) {
   return `Added ${date.toLocaleDateString()}`;
 }
 
-function readPending(): PendingAction | null {
-  try {
-    const raw = sessionStorage.getItem(REAUTH_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as PendingAction;
-    if (value?.type === "add") return { type: "add" };
-    if (value?.type === "remove" && typeof value.id === "string") return value;
-    return null;
-  } catch {
-    return null;
-  }
+function parsePendingAction(value: unknown): PendingAction | null {
+  const action = value as PendingAction | null;
+  if (action?.type === "add") return { type: "add" };
+  if (action?.type === "remove" && typeof action.id === "string") return action;
+  return null;
 }
 
-function writePending(action: PendingAction | null) {
-  try {
-    if (!action) sessionStorage.removeItem(REAUTH_KEY);
-    else sessionStorage.setItem(REAUTH_KEY, JSON.stringify(action));
-  } catch {
-    // Ignore storage failures; the user can start the action again.
-  }
+function writePending(userId: string, action: PendingAction | null) {
+  writePendingReauth(REAUTH_KEY, userId && action ? { userId, action } : null);
 }
 
 export function PasskeyAccountSettings({
@@ -81,6 +70,13 @@ export function PasskeyAccountSettings({
   const [reauth, setReauth] = useState<PendingAction | null>(null);
   const passkeys = (keys.data ?? []) as PasskeyRow[];
   const canRemove = otherMethods || passkeys.length > 1;
+  const passkeyDescription = keys.isPending
+    ? "Loading…"
+    : passkeys.length === 0
+      ? "No passkeys added"
+      : passkeys.length === 1
+        ? "1 passkey"
+        : `${passkeys.length} passkeys`;
 
   function askToConfirm(action: PendingAction) {
     setReauth(action);
@@ -104,7 +100,7 @@ export function PasskeyAccountSettings({
           : "Could not add a passkey. Try again.");
         return;
       }
-      writePending(null);
+      writePending("", null);
       setNotice("Passkey added. You can use it the next time you sign in.");
       void keys.refetch();
     } catch {
@@ -152,7 +148,7 @@ export function PasskeyAccountSettings({
         setError("Could not remove that passkey. Try again.");
         return;
       }
-      writePending(null);
+      writePending("", null);
       setNotice("Passkey removed.");
       void keys.refetch();
     } catch {
@@ -163,7 +159,7 @@ export function PasskeyAccountSettings({
   }
 
   async function resume(action: PendingAction) {
-    writePending(null);
+    writePending("", null);
     setReauth(null);
     if (action.type === "add") {
       await add();
@@ -173,18 +169,22 @@ export function PasskeyAccountSettings({
   }
 
   useEffect(() => {
-    const pending = readPending();
-    if (!pending) return;
-    writePending(null);
-    if (pending.type === "remove") {
-      window.setTimeout(() => {
+    let active = true;
+    void resumePendingReauth(REAUTH_KEY, parsePendingAction).then((pending) => {
+      if (!active || pending == null) return;
+      if (pending === "mismatch") {
+        setError("Sign in with the same account to change passkeys.");
+        return;
+      }
+      if (pending.type === "remove") {
         void remove(pending.id);
-      }, 0);
-      return;
-    }
-    window.setTimeout(() => {
+        return;
+      }
       setNotice("Confirmed. Add the passkey now.");
-    }, 0);
+    });
+    return () => {
+      active = false;
+    };
     // Resume only after Google returns from the reauth redirect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -194,15 +194,13 @@ export function PasskeyAccountSettings({
       <SecuritySectionHeader
         icon={<Fingerprint size={18} />}
         title="Passkeys"
-        badge={passkeys.length ? String(passkeys.length) : "Off"}
-        on={passkeys.length > 0}
+        description={passkeyDescription}
         action={(
           <button className={`${styles.secondary} ${styles.cardAction}`} data-variant="ghost" type="button" disabled={busy} onClick={() => void add()}>
-            {busy && !reauth ? "Waiting…" : "Add a passkey"}
+            {busy && !reauth ? "Waiting…" : "Add passkey"}
           </button>
         )}
       />
-      {keys.isPending ? <p className={styles.cardCopy}>Loading passkeys…</p> : null}
       {passkeys.length ? (
         <ul className={styles.passkeyList}>
           {passkeys.map((key) => {
@@ -261,18 +259,20 @@ export function PasskeyAccountSettings({
                         disabled={busy}
                         onClick={() => setPendingRemove(key.id)}
                       >
-                        <Trash2 size={14} aria-hidden />
                         Remove
                       </button>
                     ) : (
-                      <SecurityIconAction
-                        label="Cannot remove passkey"
-                        tooltip="Keep a password or Google to remove this passkey."
-                        disabled
-                        danger
-                      >
-                        <Trash2 size={16} aria-hidden />
-                      </SecurityIconAction>
+                      <span className={styles.actionTooltip}>
+                        <button
+                          className={styles.removeBtn}
+                          type="button"
+                          aria-disabled="true"
+                          aria-label="Cannot remove passkey"
+                        >
+                          Remove
+                        </button>
+                        <span className={styles.actionTooltipText} role="tooltip">Keep a password or Google to remove this passkey.</span>
+                      </span>
                     )}
                   </>
                 )}
@@ -301,10 +301,10 @@ export function PasskeyAccountSettings({
           hasPasskey={passkeys.length > 0}
           returnTo={returnTo}
           onConfirmed={() => void resume(reauth)}
-          onGoogleStart={() => writePending(reauth)}
-          onGoogleFail={() => writePending(null)}
+          onGoogleStart={(userId) => writePending(userId, reauth)}
+          onGoogleFail={() => writePending("", null)}
           onCancel={() => {
-            writePending(null);
+            writePending("", null);
             setReauth(null);
           }}
         />

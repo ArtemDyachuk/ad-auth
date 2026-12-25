@@ -275,31 +275,51 @@
 
 .deleteLink {
   display: inline-flex;
-  padding: 0;
-  border: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  border-radius: 10px;
   background: transparent;
   color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
-  font-size: 0.86rem;
-  font-weight: 500;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
   cursor: pointer;
 }
 
 .deleteLink:hover,
 .deleteLink:focus-visible {
-  color: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 82%, var(--foreground, var(--ad-auth-manage-fg, #12202b)));
+  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 10%, transparent);
 }
 
-.dangerZoneOpen {
-  align-items: stretch;
-  padding: 16px 20px 18px;
-  border: 1px solid var(--card-border, var(--ad-auth-manage-card-border, rgba(15, 23, 42, 0.14)));
+.deleteBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 6, 23, 0.58);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+}
+
+.deleteModal {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 28%, var(--card-border, var(--ad-auth-manage-card-border, rgba(15, 23, 42, 0.14))));
   border-radius: 16px;
-  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 8%, transparent);
+  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 8%, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)));
   box-shadow: var(--shadow-soft, var(--ad-auth-manage-shadow, 0 8px 24px rgba(2, 6, 23, 0.06)));
 }
 
 .dangerBanner {
-  margin: 0 0 14px;
+  margin: 14px 0 0;
   padding: 12px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 16%, transparent);
@@ -313,6 +333,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  margin-top: 14px;
 }
 
 .deleteForm[hidden] {
@@ -376,9 +397,16 @@
 }
 
 @media (max-width: 640px) {
-  .section,
-  .dangerZoneOpen {
+  .section {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .deleteBackdrop {
+    padding: 16px;
+  }
+
+  .deleteModal {
+    padding: 16px;
   }
 }

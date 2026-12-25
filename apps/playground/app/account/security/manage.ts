@@ -53,8 +53,8 @@ export async function listActiveSessions(): Promise<SessionRow[]> {
       country: "",
       countryCode: "",
     }));
-  } catch {
+  } catch (error) {
     console.error("Sessions could not be loaded.");
-    return [];
+    throw error;
   }
 }

@@ -2,18 +2,6 @@
   margin: 0;
 }
 
-.sessionWell {
-  overflow: hidden;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)), var(--foreground, var(--ad-auth-manage-fg, #12202b)) 5%);
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
-}
-
-:global(html.dark) .sessionWell {
-  background: color-mix(in srgb, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)), #000 36%);
-  box-shadow: inset 0 1px 3px rgba(2, 6, 23, 0.22);
-}
-
 .sessionList {
   list-style: none;
   margin: 0;
@@ -27,15 +15,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 16px 20px;
 }
 
-.sessionList li + li {
+.sessionList li + li,
+.sessionOthersRow {
   border-top: 1px solid var(--section-divider, var(--ad-auth-manage-divider, rgba(15, 23, 42, 0.12)));
-}
-
-.sessionCurrent {
-  background: color-mix(in srgb, var(--theme-highlight, var(--ad-auth-manage-highlight, #2563eb)) 14%, transparent);
 }
 
 .sessionMain {
@@ -52,14 +37,32 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--foreground, var(--ad-auth-manage-fg, #12202b)) 6%, transparent);
-  color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
+  color: var(--muted, var(--ad-auth-manage-muted, #5b6b76));
+}
+
+.sessionTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .sessionList strong {
   font-size: 0.92rem;
   font-weight: 650;
+}
+
+.sessionCurrentBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success, var(--ad-auth-manage-success, #16a34a)) 18%, transparent);
+  color: var(--success, var(--ad-auth-manage-success, #16a34a));
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1;
 }
 
 .sessionList li p {
@@ -73,28 +76,44 @@
   font-weight: 600;
 }
 
-.sessionSignOut,
-.sessionOthers {
+.sessionSignOut {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   flex-shrink: 0;
   min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  padding: 6px 12px;
+  border: 1px solid var(--btn-ghost-border, var(--ad-auth-manage-ghost-border, rgba(15, 23, 42, 0.14)));
   border-radius: 10px;
+  background: transparent;
+  color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sessionSignOut:hover:not(:disabled) {
+  background: var(--btn-ghost-hover, var(--ad-auth-manage-ghost-hover, rgba(15, 23, 42, 0.07)));
+}
+
+.sessionOthers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
   color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-.sessionSignOut:hover:not(:disabled),
 .sessionOthers:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 12%, transparent);
+  color: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 82%, var(--foreground, var(--ad-auth-manage-fg, #12202b)));
 }
 
 .sessionSignOut:disabled,
@@ -105,11 +124,6 @@
 
 .sessionOthersRow {
   padding: 14px 20px 16px;
-  border-top: 1px solid var(--section-divider, var(--ad-auth-manage-divider, rgba(15, 23, 42, 0.12)));
-}
-
-.sessionOthers {
-  margin: 0;
 }
 
 .sessionError {
@@ -117,6 +131,30 @@
   padding: 12px 20px 0;
   color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
   font-size: 0.86rem;
+}
+
+.sessionRetryRow {
+  padding: 12px 20px 16px;
+}
+
+.sessionRetry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--btn-ghost-border, var(--ad-auth-manage-ghost-border, rgba(15, 23, 42, 0.14)));
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sessionRetry:hover {
+  background: var(--btn-ghost-hover, var(--ad-auth-manage-ghost-hover, rgba(15, 23, 42, 0.07)));
 }
 
 @media (max-width: 640px) {
@@ -135,6 +173,11 @@
   }
 
   .sessionError {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .sessionRetryRow {
     padding-left: 16px;
     padding-right: 16px;
   }

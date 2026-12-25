@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Apple, LogOut, Monitor, Smartphone } from "lucide-react";
+import { Apple, Monitor, Smartphone } from "lucide-react";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { deviceLabel, isAppleDesktopUserAgent, isMobileUserAgent } from "./session-device";
 import styles from "./SessionList.module.css";
 
 export type SessionRow = {
@@ -15,26 +16,10 @@ export type SessionRow = {
   countryCode: string;
 };
 
-function deviceLabel(userAgent: string) {
-  if (!userAgent) return "Unknown browser";
-  const browser = /Edg\//.test(userAgent) ? "Edge"
-    : /Chrome\//.test(userAgent) ? "Chrome"
-      : /Firefox\//.test(userAgent) ? "Firefox"
-        : /Safari\//.test(userAgent) ? "Safari"
-          : "Browser";
-  const system = /Mac OS X|Macintosh/.test(userAgent) ? "macOS"
-    : /Windows/.test(userAgent) ? "Windows"
-      : /iPhone|iPad/.test(userAgent) ? "iOS"
-        : /Android/.test(userAgent) ? "Android"
-          : /Linux/.test(userAgent) ? "Linux"
-            : "";
-  return system ? `${browser} on ${system}` : browser;
-}
-
 function DeviceIcon({ userAgent }: { userAgent: string }) {
   let icon: ReactNode = <Monitor size={16} aria-hidden />;
-  if (/iPhone|iPad|Android/.test(userAgent)) icon = <Smartphone size={16} aria-hidden />;
-  else if (/Mac OS X|Macintosh/.test(userAgent)) icon = <Apple size={16} aria-hidden />;
+  if (isMobileUserAgent(userAgent)) icon = <Smartphone size={16} aria-hidden />;
+  else if (isAppleDesktopUserAgent(userAgent)) icon = <Apple size={16} aria-hidden />;
   else if (/Windows/.test(userAgent)) icon = <WindowsMark />;
   else if (/Linux/.test(userAgent)) icon = <LinuxMark />;
   return <span className={styles.sessionIcon}>{icon}</span>;
@@ -75,17 +60,19 @@ function placeLabel(session: SessionRow) {
 function signedInLabel(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-US", { dateStyle: "medium" });
+  return date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function SessionList({
   currentSessionId,
   initialSessions,
+  loadError = false,
   onRevokeSession,
   onRevokeOtherSessions,
 }: {
   currentSessionId: string;
   initialSessions: SessionRow[];
+  loadError?: boolean;
   onRevokeSession: (id: string) => Promise<{ error?: boolean }>;
   onRevokeOtherSessions: () => Promise<{ error?: boolean }>;
 }) {
@@ -124,54 +111,66 @@ export function SessionList({
 
   const others = sessions.some((session) => session.id !== currentSessionId);
 
+  if (loadError) {
+    return (
+      <div className={styles.sessionsBody}>
+        <p className={styles.sessionError} role="alert">Could not load sessions.</p>
+        <div className={styles.sessionRetryRow}>
+          <button className={styles.sessionRetry} type="button" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.sessionsBody}>
       {error ? <p className={styles.sessionError} role="alert">{error}</p> : null}
-      <div className={styles.sessionWell}>
-        <ul className={styles.sessionList}>
-          {sessions.map((session) => {
-            const current = session.id === currentSessionId;
-            const signedIn = signedInLabel(session.createdAt);
-            const place = placeLabel(session);
-            return (
-              <li key={session.id} className={current ? styles.sessionCurrent : undefined}>
-                <div className={styles.sessionMain}>
-                  <DeviceIcon userAgent={session.userAgent} />
-                  <div>
-                    <strong>{current ? "This session" : "Other session"}</strong>
-                    {place ? <p className={styles.sessionPlace}>{place}</p> : null}
-                    <p>{deviceLabel(session.userAgent)}{signedIn ? ` · Signed in ${signedIn}` : ""}</p>
+      <ul className={styles.sessionList}>
+        {sessions.map((session) => {
+          const current = session.id === currentSessionId;
+          const signedIn = signedInLabel(session.createdAt);
+          const place = placeLabel(session);
+          return (
+            <li key={session.id}>
+              <div className={styles.sessionMain}>
+                <DeviceIcon userAgent={session.userAgent} />
+                <div>
+                  <div className={styles.sessionTitleRow}>
+                    <strong>{deviceLabel(session.userAgent)}</strong>
+                    {current ? <span className={styles.sessionCurrentBadge}>Current session</span> : null}
                   </div>
+                  {place ? <p className={styles.sessionPlace}>{place}</p> : null}
+                  {signedIn ? <p>Signed in {signedIn}</p> : null}
                 </div>
-                {current ? null : (
-                  <button
-                    className={styles.sessionSignOut}
-                    type="button"
-                    disabled={Boolean(busyId)}
-                    onClick={() => setPending(session.id)}
-                  >
-                    <LogOut size={14} aria-hidden />
-                    {busyId === session.id ? "Signing out…" : "Sign out"}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {others ? (
-          <div className={styles.sessionOthersRow}>
-            <button
-              className={styles.sessionOthers}
-              type="button"
-              disabled={Boolean(busyId)}
-              onClick={() => setPending("others")}
-            >
-              <LogOut size={14} aria-hidden />
-              {busyId === "others" ? "Signing out…" : "Sign out all other sessions"}
-            </button>
-          </div>
-        ) : null}
-      </div>
+              </div>
+              {current ? null : (
+                <button
+                  className={styles.sessionSignOut}
+                  type="button"
+                  disabled={Boolean(busyId)}
+                  onClick={() => setPending(session.id)}
+                >
+                  {busyId === session.id ? "Signing out…" : "Sign out"}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {others ? (
+        <div className={styles.sessionOthersRow}>
+          <button
+            className={styles.sessionOthers}
+            type="button"
+            disabled={Boolean(busyId)}
+            onClick={() => setPending("others")}
+          >
+            {busyId === "others" ? "Signing out…" : "Sign out all other sessions"}
+          </button>
+        </div>
+      ) : null}
       {pending ? (
         <ConfirmDialog
           title={pending === "others" ? "Sign out all other sessions?" : "Sign out this session?"}

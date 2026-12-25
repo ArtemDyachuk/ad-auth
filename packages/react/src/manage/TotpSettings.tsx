@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldOff, Smartphone } from "lucide-react";
+import { Smartphone } from "lucide-react";
 import { authClient } from "../client";
 import { parseTotpUri } from "../totp.ts";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { BackupCodesDialog } from "./BackupCodesDialog";
 import { ReauthDialog } from "./ReauthDialog";
-import { SecurityIconAction } from "./SecurityIconAction";
 import { SecuritySectionHeader } from "./SecuritySectionHeader";
 import { TotpSetupDialog } from "./TotpSetupDialog";
 import { authErrorMessage } from "./manage-errors";
@@ -194,9 +193,7 @@ export function TotpSettings({
       <SecuritySectionHeader
         icon={<Smartphone size={18} />}
         title="Authenticator app"
-        badge={active ? undefined : setupOpen || enrollment ? "Setting up" : "Off"}
-        checked={active}
-        on={active}
+        description={active ? "Enabled" : setupOpen || enrollment ? "Setting up" : "Not enabled"}
         beforeAction={active ? (
           <button
             className={`${styles.secondary} ${styles.cardAction}`}
@@ -214,7 +211,20 @@ export function TotpSettings({
             Backup codes
           </button>
         ) : null}
-        action={!active && !setupOpen ? (
+        action={!hasPassword ? (
+          <span className={styles.actionTooltip}>
+            <button
+              className={`${styles.secondary} ${styles.cardAction}`}
+              data-variant="ghost"
+              type="button"
+              aria-disabled="true"
+              aria-label="Cannot set up authenticator"
+            >
+              Set up
+            </button>
+            <span className={styles.actionTooltipText} role="tooltip">Add a password first.</span>
+          </span>
+        ) : !active && !setupOpen ? (
           <button
             className={`${styles.secondary} ${styles.cardAction}`}
             data-variant="ghost"
@@ -226,13 +236,15 @@ export function TotpSettings({
               setNotice("");
             }}
           >
-            Set up authenticator
+            Set up
           </button>
         ) : active ? (
-          <SecurityIconAction
-            label="Turn off authenticator"
-            danger
+          <button
+            className={`${styles.secondary} ${styles.cardAction}`}
+            data-variant="ghost"
+            type="button"
             disabled={busy}
+            aria-label="Turn off authenticator"
             onClick={() => {
               setReauthAction("disable");
               setConfirmOff(false);
@@ -241,8 +253,8 @@ export function TotpSettings({
               setNotice("");
             }}
           >
-            <ShieldOff size={16} aria-hidden />
-          </SecurityIconAction>
+            Turn off
+          </button>
         ) : null}
       />
       {error && !setupOpen ? <p className={styles.alert} role="alert">{error}</p> : null}

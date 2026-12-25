@@ -5,26 +5,18 @@ import { sameOriginPath } from "@ad-auth/core";
 import { authClient } from "../client";
 import { RequestAuthEmail } from "../recovery";
 import { ReauthDialog } from "./ReauthDialog";
+import { hasPendingReauth, resumePendingReauth, writePendingReauth } from "./pending-reauth";
 import "./manage-tokens.css";
 import styles from "./AccountManage.module.css";
 
 const REAUTH_KEY = "ad-auth.email-reauth";
 
-function readPending() {
-  try {
-    return sessionStorage.getItem(REAUTH_KEY) ?? "";
-  } catch {
-    return "";
-  }
+function parsePendingEmail(value: unknown) {
+  return typeof value === "string" && value ? value : null;
 }
 
-function writePending(email: string) {
-  try {
-    if (email) sessionStorage.setItem(REAUTH_KEY, email);
-    else sessionStorage.removeItem(REAUTH_KEY);
-  } catch {
-    // Ignore storage failures; the user can start the action again.
-  }
+function writePending(userId: string, email: string) {
+  writePendingReauth(REAUTH_KEY, userId && email ? { userId, action: email } : null);
 }
 
 function subscribeToClient() {
@@ -32,7 +24,7 @@ function subscribeToClient() {
 }
 
 function pendingEmailSnapshot() {
-  return Boolean(readPending());
+  return hasPendingReauth(REAUTH_KEY);
 }
 
 function pendingEmailServerSnapshot() {
@@ -80,7 +72,7 @@ function EmailChangeForm({
         setError(result.error.message || "Could not change your email. Try again.");
         return;
       }
-      writePending("");
+      writePending("", "");
       form?.reset();
       setPendingEmail("");
       setNotice("Check the new address for a verification link.");
@@ -99,12 +91,18 @@ function EmailChangeForm({
   }
 
   useEffect(() => {
-    const pending = readPending();
-    if (!pending) return;
-    writePending("");
-    window.setTimeout(() => {
+    let active = true;
+    void resumePendingReauth(REAUTH_KEY, parsePendingEmail).then((pending) => {
+      if (!active || pending == null) return;
+      if (pending === "mismatch") {
+        setError("Sign in with the same account to change your email.");
+        return;
+      }
       void changeEmail(pending);
-    }, 0);
+    });
+    return () => {
+      active = false;
+    };
     // Resume only after Google returns from the reauth redirect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -151,10 +149,10 @@ function EmailChangeForm({
             setReauth(false);
             if (pendingEmail) void changeEmail(pendingEmail);
           }}
-          onGoogleStart={() => writePending(pendingEmail)}
-          onGoogleFail={() => writePending("")}
+          onGoogleStart={(userId) => writePending(userId, pendingEmail)}
+          onGoogleFail={() => writePending("", "")}
           onCancel={() => {
-            writePending("");
+            writePending("", "");
             setReauth(false);
           }}
         />
@@ -182,7 +180,9 @@ export function EmailManage({
   changeEmailCallback?: string;
   verifyEmailCallback?: string;
 }) {
-  const resumeEmail = useSyncExternalStore(subscribeToClient, pendingEmailSnapshot, pendingEmailServerSnapshot);
+  const pendingResume = useSyncExternalStore(subscribeToClient, pendingEmailSnapshot, pendingEmailServerSnapshot);
+  const [resumeDismissed, setResumeDismissed] = useState(false);
+  const resumeEmail = pendingResume && !resumeDismissed;
   const [changingEmail, setChangingEmail] = useState(false);
   const [closingEmail, setClosingEmail] = useState(false);
   const emailFormOpen = changingEmail || resumeEmail;
@@ -203,6 +203,8 @@ export function EmailManage({
 
   function closeEmailChange() {
     if (closingEmail) return;
+    writePending("", "");
+    setResumeDismissed(true);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setChangingEmail(false);
       return;

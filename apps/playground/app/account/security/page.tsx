@@ -15,9 +15,9 @@ export default async function AccountSecurity({
   if (missingAuthSettings.length) redirect("/");
   const session = await requireSession();
   const user = session.user;
-  const [methods, sessions] = await Promise.all([
+  const [methods, sessionResult] = await Promise.all([
     getLinkedSignInMethods(),
-    listActiveSessions(),
+    listActiveSessions().then((sessions) => ({ sessions, error: false })).catch(() => ({ sessions: [], error: true })),
   ]);
   const { error } = await searchParams;
 
@@ -35,7 +35,8 @@ export default async function AccountSecurity({
         googleEnabled={googleEnabled}
         banner={googleCallbackError(error)}
         currentSessionId={session.session.id}
-        sessions={sessions}
+        sessions={sessionResult.sessions}
+        sessionsError={sessionResult.error}
         onRevokeSession={revokeSession}
         onRevokeOtherSessions={revokeOtherSessions}
         returnTo="/account/security"

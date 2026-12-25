@@ -50,11 +50,13 @@ test("playground checklist", async ({ page, browser }) => {
   await expect(otherPage).toHaveURL("/account");
 
   await page.goto("/account/security");
-  await page.getByRole("listitem").filter({ hasText: "Other session" }).getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Sign out" }) }).getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByText("Other session")).toHaveCount(0);
-  await otherPage.goto("/account");
-  await expect(otherPage).toHaveURL("/");
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Sign out" }) })).toHaveCount(0);
+  await expect.poll(async () => {
+    await otherPage.goto("/account");
+    return new URL(otherPage.url()).pathname;
+  }).toBe("/");
   await other.close();
 
   await page.goto("/account/settings");
@@ -103,7 +105,7 @@ test("playground checklist", async ({ page, browser }) => {
   await expect(page).toHaveURL("/account");
 
   await page.goto("/account/security");
-  await page.getByRole("button", { name: "Set up authenticator" }).click();
+  await page.getByRole("button", { name: "Set up" }).click();
   await formByButton(page, "Continue").getByLabel("Current password").fill(resetPassword);
   await page.getByRole("button", { name: "Continue" }).click();
   const secret = ((await page.getByRole("button", { name: "Copy setup key" }).locator("xpath=..").locator("p").textContent()) ?? "").replace(/\s+/g, "");
@@ -150,7 +152,7 @@ test("playground checklist", async ({ page, browser }) => {
       automaticPresenceSimulation: true,
     },
   });
-  await page.getByRole("button", { name: "Add a passkey" }).click();
+  await page.getByRole("button", { name: "Add passkey" }).click();
   await expect(status(page, "Passkey added")).toBeVisible();
   await signOut(page);
   await page.getByRole("button", { name: "Passkey" }).click();

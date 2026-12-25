@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Unlink } from "lucide-react";
 import { authClient } from "../client";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { GoogleMark } from "./GoogleMark";
 import { ReauthDialog } from "./ReauthDialog";
-import { SecurityIconAction } from "./SecurityIconAction";
 import { SecuritySectionHeader } from "./SecuritySectionHeader";
 import { authErrorMessage } from "./manage-errors";
+import { pendingFlag, resumePendingReauth, writePendingReauth } from "./pending-reauth";
 import styles from "./AuthForm.module.css";
 
 const REAUTH_KEY = "ad-auth.google-unlink-reauth";
@@ -17,21 +16,8 @@ function stale(error: { code?: string } | null | undefined) {
   return error?.code === "SESSION_NOT_FRESH";
 }
 
-function readPending() {
-  try {
-    return sessionStorage.getItem(REAUTH_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writePending(pending: boolean) {
-  try {
-    if (pending) sessionStorage.setItem(REAUTH_KEY, "1");
-    else sessionStorage.removeItem(REAUTH_KEY);
-  } catch {
-    // Ignore storage failures; the user can start the action again.
-  }
+function writePending(userId: string) {
+  writePendingReauth(REAUTH_KEY, userId ? { userId, action: true } : null);
 }
 
 export function GoogleAccountSettings({
@@ -91,7 +77,7 @@ export function GoogleAccountSettings({
         setError(authErrorMessage(result.error, "Could not unlink Google. Try again."));
         return;
       }
-      writePending(false);
+      writePending("");
       window.location.reload();
     } catch {
       setError("Could not unlink Google. Try again.");
@@ -101,11 +87,18 @@ export function GoogleAccountSettings({
   }
 
   useEffect(() => {
-    if (!readPending()) return;
-    writePending(false);
-    window.setTimeout(() => {
+    let active = true;
+    void resumePendingReauth(REAUTH_KEY, pendingFlag).then((pending) => {
+      if (!active || pending == null) return;
+      if (pending === "mismatch") {
+        setError("Sign in with the same account to disconnect Google.");
+        return;
+      }
       void unlink();
-    }, 0);
+    });
+    return () => {
+      active = false;
+    };
     // Resume only after Google returns from the reauth redirect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -115,23 +108,28 @@ export function GoogleAccountSettings({
       <SecuritySectionHeader
         icon={<GoogleMark />}
         title="Google"
-        badge={linked ? undefined : "Off"}
-        checked={linked}
-        on={linked}
+        description={linked ? "Connected" : "Not connected"}
         action={linked ? (
-          <SecurityIconAction
-            label={canUnlink ? "Unlink Google" : "Cannot unlink Google"}
-            tooltip={canUnlink ? undefined : "Keep a password or passkey to unlink Google."}
-            disabled={busy || !canUnlink}
-            danger
-            onClick={canUnlink ? () => {
-              setConfirmUnlink(true);
-              setError("");
-              setNotice("");
-            } : undefined}
-          >
-            <Unlink size={16} aria-hidden />
-          </SecurityIconAction>
+          <span className={canUnlink ? undefined : styles.actionTooltip}>
+            <button
+              className={`${styles.secondary} ${styles.cardAction}`}
+              data-variant="ghost"
+              type="button"
+              disabled={busy && canUnlink}
+              aria-disabled={!canUnlink || undefined}
+              aria-label={canUnlink ? "Disconnect" : "Cannot disconnect Google"}
+              onClick={canUnlink && !busy ? () => {
+                setConfirmUnlink(true);
+                setError("");
+                setNotice("");
+              } : undefined}
+            >
+              Disconnect
+            </button>
+            {canUnlink ? null : (
+              <span className={styles.actionTooltipText} role="tooltip">Keep a password or passkey to disconnect Google.</span>
+            )}
+          </span>
         ) : (
           <button className={`${styles.google} ${styles.cardAction}`} data-variant="google" type="button" disabled={busy} onClick={() => void link()}>
             <GoogleMark />
@@ -143,9 +141,9 @@ export function GoogleAccountSettings({
       {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
       {confirmUnlink ? (
         <ConfirmDialog
-          title="Unlink Google?"
+          title="Disconnect Google?"
           message="You will no longer be able to sign in with Google."
-          confirmLabel="Unlink"
+          confirmLabel="Disconnect"
           cancelLabel="Keep"
           onConfirm={() => void unlink()}
           onCancel={() => setConfirmUnlink(false)}
@@ -163,10 +161,10 @@ export function GoogleAccountSettings({
             setReauth(false);
             void unlink();
           }}
-          onGoogleStart={() => writePending(true)}
-          onGoogleFail={() => writePending(false)}
+          onGoogleStart={(userId) => writePending(userId)}
+          onGoogleFail={() => writePending("")}
           onCancel={() => {
-            writePending(false);
+            writePending("");
             setReauth(false);
           }}
         />

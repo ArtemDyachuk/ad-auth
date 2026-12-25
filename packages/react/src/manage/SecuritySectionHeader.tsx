@@ -1,21 +1,16 @@
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
 import styles from "./AuthForm.module.css";
 
 export function SecuritySectionHeader({
   icon,
   title,
-  badge,
-  checked = false,
-  on = false,
+  description,
   beforeAction,
   action,
 }: {
   icon: ReactNode;
   title: string;
-  badge?: string;
-  checked?: boolean;
-  on?: boolean;
+  description?: string;
   beforeAction?: ReactNode;
   action?: ReactNode;
 }) {
@@ -26,19 +21,11 @@ export function SecuritySectionHeader({
       </div>
       <div className={styles.cardTitleBlock}>
         <h2>{title}</h2>
+        {description ? <p className={styles.cardDescription}>{description}</p> : null}
       </div>
-      {checked || badge || beforeAction || action ? (
+      {beforeAction || action ? (
         <div className={styles.cardHeadAction}>
           {beforeAction}
-          {checked ? (
-            <span className={styles.statusCheck} aria-label="On">
-              <Check size={14} aria-hidden />
-            </span>
-          ) : badge ? (
-            <span className={`${on ? styles.badgeOn : styles.badgeOff}${/^\d+$/.test(badge) ? ` ${styles.badgeCount}` : ""}`}>
-              {badge}
-            </span>
-          ) : null}
           {action}
         </div>
       ) : null}

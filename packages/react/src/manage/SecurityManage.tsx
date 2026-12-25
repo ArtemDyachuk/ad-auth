@@ -1,9 +1,7 @@
-import { CircleHelp, Smartphone } from "lucide-react";
+import { CircleHelp } from "lucide-react";
 import { GoogleAccountSettings } from "./GoogleAccountSettings";
 import { PasskeyAccountSettings } from "./PasskeyAccountSettings";
 import { PasswordAccountSettings } from "./PasswordAccountSettings";
-import { SecurityIconAction } from "./SecurityIconAction";
-import { SecuritySectionHeader } from "./SecuritySectionHeader";
 import { SessionList, type SessionRow } from "./SessionList";
 import { TotpSettings } from "./TotpSettings";
 import "./manage-tokens.css";
@@ -20,6 +18,7 @@ export function SecurityManage({
   banner,
   currentSessionId,
   sessions,
+  sessionsError = false,
   onRevokeSession,
   onRevokeOtherSessions,
   returnTo = "/account/security",
@@ -36,6 +35,7 @@ export function SecurityManage({
   banner?: string;
   currentSessionId: string;
   sessions: SessionRow[];
+  sessionsError?: boolean;
   onRevokeSession: (id: string) => Promise<{ error?: boolean }>;
   onRevokeOtherSessions: () => Promise<{ error?: boolean }>;
   returnTo?: string;
@@ -87,59 +87,40 @@ export function SecurityManage({
 
       <section className={styles.group}>
         <div className={styles.groupLabelRow}>
-          <h2 className={styles.groupLabel}>Additional authentication</h2>
+          <h2 className={styles.groupLabel}>Two-step verification</h2>
           <span className={styles.tooltipWrap}>
             <button
               className={styles.tooltipBtn}
               type="button"
-              aria-label="About additional authentication"
-              aria-describedby="additional-authentication-help"
+              aria-label="About two-step verification"
+              aria-describedby="two-step-verification-help"
             >
               <CircleHelp size={14} aria-hidden />
             </button>
-            <span id="additional-authentication-help" className={`${styles.tooltip} ${styles.tooltipAbove}`} role="tooltip">
+            <span id="two-step-verification-help" className={`${styles.tooltip} ${styles.tooltipAbove}`} role="tooltip">
               Ask for a code from your authenticator app when you sign in.
             </span>
           </span>
         </div>
         <div className={styles.panel}>
-          {hasPassword ? (
-            <TotpSettings
-              enabled={twoFactorEnabled}
-              email={email}
-              hasPassword={hasPassword}
-              verifyPasswordUrl={verifyPasswordUrl}
-              returnTo={returnTo}
-            />
-          ) : (
-            <section>
-              <SecuritySectionHeader
-                icon={<Smartphone size={18} />}
-                title="Authenticator app"
-                badge="Off"
-                on={false}
-                action={(
-                  <SecurityIconAction
-                    label="Cannot set up authenticator"
-                    tooltip="Add a password first."
-                    disabled
-                  >
-                    <Smartphone size={16} aria-hidden />
-                  </SecurityIconAction>
-                )}
-              />
-            </section>
-          )}
+          <TotpSettings
+            enabled={twoFactorEnabled}
+            email={email}
+            hasPassword={hasPassword}
+            verifyPasswordUrl={verifyPasswordUrl}
+            returnTo={returnTo}
+          />
         </div>
       </section>
 
       <section className={styles.group}>
-        <h2 className={styles.groupLabel}>Sessions</h2>
+        <h2 className={styles.groupLabel}>Active sessions</h2>
         <div className={`${styles.panel} ${styles.sessionsPanel}`}>
           <section className={styles.sessionsSection}>
             <SessionList
               currentSessionId={currentSessionId}
               initialSessions={sessions}
+              loadError={sessionsError}
               onRevokeSession={onRevokeSession}
               onRevokeOtherSessions={onRevokeOtherSessions}
             />

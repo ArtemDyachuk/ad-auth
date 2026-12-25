@@ -8,6 +8,8 @@ import { isTwoFactorRedirect, rememberTwoFactorEmail } from "../totp.ts";
 import { GoogleMark } from "./GoogleMark";
 import { HiddenUsername, PasswordField } from "./PasswordField";
 import { authErrorMessage } from "./manage-errors";
+import { currentUserId } from "./pending-reauth";
+import { googleReauthCallback } from "./pending-reauth-state";
 import "./manage-tokens.css";
 import styles from "./ReauthDialog.module.css";
 import formStyles from "./AuthForm.module.css";
@@ -44,7 +46,7 @@ export function ReauthDialog({
   collectPassword?: boolean;
   verifyPasswordUrl?: string;
   onConfirmed: (password?: string) => void;
-  onGoogleStart: () => void;
+  onGoogleStart: (userId: string) => void;
   onGoogleFail: () => void;
   onCancel: () => void;
 }) {
@@ -101,12 +103,19 @@ export function ReauthDialog({
   async function confirmGoogle() {
     setBusy(true);
     setError("");
-    onGoogleStart();
     try {
+      const userId = await currentUserId();
+      if (!userId) {
+        setError("Could not confirm with Google. Try again.");
+        setBusy(false);
+        return;
+      }
+      onGoogleStart(userId);
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: returnTo,
+        callbackURL: googleReauthCallback(returnTo),
         errorCallbackURL: returnTo,
+        loginHint: email,
       });
       if (result.error) {
         onGoogleFail();
