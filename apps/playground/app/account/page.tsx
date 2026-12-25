@@ -13,8 +13,7 @@ export default async function Account() {
       <p>{user.email}</p>
       <nav aria-label="Account">
         <Link href="/account/settings">Account settings</Link>
-        <Link href="/account/security">Security settings</Link>
-        <Link href="/account/sessions">Active sessions</Link>
+        <Link href="/account/security">Security</Link>
       </nav>
       <a href="/api/me">View profile JSON</a>
       <SignOut callbackURL="/" />

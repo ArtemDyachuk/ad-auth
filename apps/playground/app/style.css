@@ -25,6 +25,21 @@ main:has(.adAuthPage) {
   border-radius: 0;
   box-shadow: none;
 }
+main:has(.adAuthManage) {
+  max-width: 48rem;
+  margin: 4vh auto;
+  padding: 1.5rem 1rem 3rem;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.managePage h1 {
+  margin: 0 0 0.75rem;
+}
+.managePage > a {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+}
 span,
 p {
   color: #506070;
@@ -66,7 +81,7 @@ section + section {
   border-top: 1px solid #d3dce0;
   margin-top: 1.5rem;
 }
-button:not([data-variant]) {
+button:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)) {
   width: 100%;
   padding: 0.8rem;
   margin: 0.35rem 0;
@@ -78,15 +93,15 @@ button:not([data-variant]) {
   border-radius: 10px;
   cursor: pointer;
 }
-button[type="submit"]:not([data-variant]),
-main > a + button:not([data-variant]) {
+button[type="submit"]:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)),
+main > a + button:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)) {
   background: #006e63;
   color: white;
 }
-button:not([data-variant]):hover {
+button:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)):hover {
   box-shadow: 0 0 0 2px #62bdb4;
 }
-button:not([data-variant]):disabled {
+button:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)):disabled {
   opacity: 0.6;
   cursor: wait;
 }
@@ -111,8 +126,20 @@ form input[type="checkbox"] {
 .adAuthPage [role="alert"] {
   color: var(--ad-auth-danger);
 }
+.adAuthManage h2 {
+  margin: 0;
+}
+.adAuthManage p,
+.adAuthManage span,
+.adAuthManage strong {
+  color: inherit;
+}
+.adAuthManage section + section {
+  border-top: 0;
+  margin-top: 0;
+}
 @media (max-width: 480px) {
-  main:not(:has(.adAuthPage)) {
+  main:not(:has(.adAuthPage)):not(:has(.adAuthManage)) {
     max-width: none;
     min-height: 100dvh;
     margin: 0;
@@ -127,13 +154,18 @@ form input[type="checkbox"] {
     color: #e8eef2;
     color-scheme: dark;
   }
-  main:not(:has(.adAuthPage)) {
+  main:not(:has(.adAuthPage)):not(:has(.adAuthManage)) {
     background: #171e24;
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
   }
   span,
   p {
     color: #9aadb8;
+  }
+  .adAuthManage p,
+  .adAuthManage span,
+  .adAuthManage strong {
+    color: inherit;
   }
   a {
     color: #2dd4bf;
@@ -143,12 +175,12 @@ form input[type="checkbox"] {
     background: #12181d;
     color: #e8eef2;
   }
-  button:not([data-variant]) {
+  button:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)) {
     border-color: #2b3842;
     background: #1c252c;
   }
-  button[type="submit"]:not([data-variant]),
-  main > a + button:not([data-variant]) {
+  button[type="submit"]:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)),
+  main > a + button:not([data-variant]):not(:where(.adAuthManage, .adAuthManage *)) {
     background: #0f766e;
     color: white;
   }

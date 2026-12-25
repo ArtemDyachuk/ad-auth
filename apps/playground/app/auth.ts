@@ -43,14 +43,17 @@ const cache = globalThis as typeof globalThis & {
   playgroundMongo?: MongoClient;
 };
 let auth: Auth | undefined;
-export const { handlers, getSession, requireSession, requireUser, revokeSessionById } = nextAuth(() => {
+export function getMongo() {
+  return (cache.playgroundMongo ??= new MongoClient(env.MONGODB_URI));
+}
+export function getAuth() {
   if (auth) return auth;
   if (missingAuthSettings.length) {
     throw new Error(
       `Missing playground settings: ${missingAuthSettings.join(", ")}`,
     );
   }
-  const client = (cache.playgroundMongo ??= new MongoClient(env.MONGODB_URI));
+  const client = getMongo();
   auth = createAuth(
     {
       appName: "ad-auth Playground",
@@ -92,4 +95,5 @@ export const { handlers, getSession, requireSession, requireUser, revokeSessionB
     mongoDatabase(client, { transaction: process.env.NODE_ENV !== "development" }),
   );
   return auth;
-});
+}
+export const { handlers, getSession, requireSession, requireUser, revokeSessionById } = nextAuth(getAuth);

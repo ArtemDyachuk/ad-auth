@@ -5,7 +5,7 @@ Each consuming app owns its users, database, origin, secret, allowlist, and auth
 ## Install
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.17 @ad-auth/nextjs@0.1.17 @ad-auth/react@0.1.17 @ad-auth/email@0.1.17
+npm install --save-exact @ad-auth/server@0.1.18 @ad-auth/nextjs@0.1.18 @ad-auth/react@0.1.18 @ad-auth/email@0.1.18
 ```
 
 Use Node 24 and Next.js 16.2 or later. The packages ship TypeScript source, so transpile `@ad-auth/*` and copy the playground [`transpilePackages`](../apps/playground/next.config.mjs) list. Set `moduleResolution` to `"bundler"`, with `allowImportingTsExtensions` and `noEmit`.
@@ -62,7 +62,7 @@ Set mail in `apps/playground/.env.local`, restart `npm run dev`, and use inboxes
 
 - [ ] Register with email, open the verification link, set a password, and sign in. Reusing the link should fail.
 - [ ] Sign out, open `/account`, and confirm the redirect. `/api/me` should return 401.
-- [ ] Revoke one other session, then sign out the rest.
+- [ ] Open `/account/security`, sign out one other session, then sign out the rest.
 - [ ] Change email and confirm the old address stays active until the new one is verified.
 - [ ] Change the password and confirm other sessions are revoked.
 - [ ] Reset the password from email, then confirm the old link fails.

@@ -1,28 +1,45 @@
-import { ChangePasswordForm, PasskeySettings, TotpSettings } from "@ad-auth/react";
+import { SecurityManage, googleCallbackError } from "@ad-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { googleEnabled, missingAuthSettings, requireUser } from "../../auth";
-import { GoogleLink } from "./google-link";
+import { googleEnabled, missingAuthSettings, requireSession } from "../../auth";
+import { revokeOtherSessions, revokeSession } from "./actions";
+import { getLinkedSignInMethods, listActiveSessions } from "./manage";
 
 export const dynamic = "force-dynamic";
 
-export default async function AccountSecurity() {
+export default async function AccountSecurity({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   if (missingAuthSettings.length) redirect("/");
-  const user = await requireUser();
+  const session = await requireSession();
+  const user = session.user;
+  const [methods, sessions] = await Promise.all([
+    getLinkedSignInMethods(),
+    listActiveSessions(),
+  ]);
+  const { error } = await searchParams;
+
   return (
-    <>
-      <h1>Security settings</h1>
+    <div className="managePage">
+      <h1>Security</h1>
       <Link href="/account">Back to dashboard</Link>
-      {googleEnabled && <GoogleLink />}
-      <section>
-        <h2>Change password</h2>
-        <ChangePasswordForm />
-      </section>
-      <PasskeySettings />
-      <TotpSettings
-        enabled={Boolean("twoFactorEnabled" in user && user.twoFactorEnabled)}
+      <SecurityManage
         email={user.email}
+        twoFactorEnabled={Boolean("twoFactorEnabled" in user && user.twoFactorEnabled)}
+        hasPassword={methods.hasPassword}
+        googleLinked={Boolean(methods.googleAccountId)}
+        googleAccountId={methods.googleAccountId}
+        passkeyCount={methods.passkeyCount}
+        googleEnabled={googleEnabled}
+        banner={googleCallbackError(error)}
+        currentSessionId={session.session.id}
+        sessions={sessions}
+        onRevokeSession={revokeSession}
+        onRevokeOtherSessions={revokeOtherSessions}
+        returnTo="/account/security"
       />
-    </>
+    </div>
   );
 }

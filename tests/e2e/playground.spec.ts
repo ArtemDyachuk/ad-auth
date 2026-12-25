@@ -49,9 +49,10 @@ test("playground checklist", async ({ page, browser }) => {
   await signIn(otherPage, email, password);
   await expect(otherPage).toHaveURL("/account");
 
-  await page.goto("/account/sessions");
-  await page.getByRole("button", { name: "Revoke session" }).click();
-  await expect(status(page, "Session revoked")).toBeVisible();
+  await page.goto("/account/security");
+  await page.getByRole("listitem").filter({ hasText: "Other session" }).getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("Other session")).toHaveCount(0);
   await otherPage.goto("/account");
   await expect(otherPage).toHaveURL("/");
   await other.close();
@@ -71,9 +72,11 @@ test("playground checklist", async ({ page, browser }) => {
   await expect(remainingPage).toHaveURL("/account");
 
   await page.goto("/account/security");
+  await page.getByRole("button", { name: "Change password" }).click();
   await page.getByLabel("Current password").fill(password);
   await page.getByLabel("New password").fill(nextPassword);
-  await page.getByRole("button", { name: "Change password" }).click();
+  await page.getByLabel("Confirm password").fill(nextPassword);
+  await page.locator("#change-password-form").getByRole("button", { name: "Change password" }).click();
   await expect(status(page, "other sessions have been signed out")).toBeVisible();
   await remainingPage.goto("/account");
   await expect(remainingPage).toHaveURL("/");
@@ -103,13 +106,14 @@ test("playground checklist", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Set up authenticator" }).click();
   await formByButton(page, "Continue").getByLabel("Current password").fill(resetPassword);
   await page.getByRole("button", { name: "Continue" }).click();
-  const secret = (await page.locator("code").first().textContent())?.trim() ?? "";
+  const secret = ((await page.getByRole("button", { name: "Copy setup key" }).locator("xpath=..").locator("p").textContent()) ?? "").replace(/\s+/g, "");
   expect(secret.length).toBeGreaterThan(8);
-  await page.getByLabel("Authenticator code").fill(totp(secret));
-  await page.getByRole("button", { name: "Confirm code" }).click();
-  await expect(status(page, "Authenticator app is on")).toBeVisible();
+  await page.getByLabel("Enter authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Confirm and continue" }).click();
   const backup = (await page.locator("li code").first().textContent())?.trim() ?? "";
   expect(backup.length).toBeGreaterThan(4);
+  await page.getByRole("button", { name: "I saved these codes" }).click();
+  await expect(status(page, "Authenticator app is on")).toBeVisible();
 
   await signOut(page);
   await signIn(page, changedEmail, resetPassword);
@@ -127,8 +131,11 @@ test("playground checklist", async ({ page, browser }) => {
   await expect(page).toHaveURL("/account");
 
   await page.goto("/account/security");
-  await formByButton(page, "Turn off authenticator").getByLabel("Current password").fill(resetPassword);
   await page.getByRole("button", { name: "Turn off authenticator" }).click();
+  await page.getByRole("dialog").getByLabel("Current password").fill(resetPassword);
+  await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Turn off authenticator?" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Turn off" }).click();
   await expect(status(page, "Authenticator app is off")).toBeVisible();
 
   const client = await page.context().newCDPSession(page);

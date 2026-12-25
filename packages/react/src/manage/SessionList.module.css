@@ -1,32 +1,10 @@
-.panel :global(section) {
-  padding: 16px 20px;
-}
-
-.panel :global(section + section) {
-  border-top: 1px solid var(--section-divider, var(--ad-auth-manage-divider, rgba(15, 23, 42, 0.12)));
-}
-
-.panel :global(h2) {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 650;
-}
-
-.sessionsPanel {
-  overflow: hidden;
-}
-
-.panel .sessionsSection {
-  padding: 0;
-}
-
 .sessionsBody {
   margin: 0;
 }
 
 .sessionWell {
   overflow: hidden;
-  border-radius: inherit;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)), var(--foreground, var(--ad-auth-manage-fg, #12202b)) 5%);
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
 }
@@ -142,14 +120,6 @@
 }
 
 @media (max-width: 640px) {
-  .panel :global(section) {
-    padding: 14px 16px;
-  }
-
-  .panel .sessionsSection {
-    padding: 0;
-  }
-
   .sessionList li {
     align-items: flex-start;
     flex-direction: column;
