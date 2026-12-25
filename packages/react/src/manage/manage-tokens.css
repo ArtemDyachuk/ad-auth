@@ -1,0 +1,65 @@
+/* Fallbacks so manage UI can render when an app has not defined every token. */
+.adAuthManage {
+  --ad-auth-manage-fg: var(--foreground, var(--color-foreground, var(--ad-auth-fg, #12202b)));
+  --ad-auth-manage-muted: var(--muted, var(--ad-auth-muted, #5b6b76));
+  --ad-auth-manage-border: var(--border, var(--card-border, var(--ad-auth-border, rgba(18, 32, 43, 0.12))));
+  --ad-auth-manage-border-strong: var(--border-strong, var(--ad-auth-border, rgba(18, 32, 43, 0.2)));
+  --ad-auth-manage-surface: var(--surface, var(--ad-auth-surface, rgba(255, 255, 255, 0.72)));
+  --ad-auth-manage-surface-raised: var(--surface-raised, var(--ad-auth-card, rgba(255, 255, 255, 0.96)));
+  --ad-auth-manage-dropdown: var(--dropdown-bg, var(--surface-raised, #ffffff));
+  --ad-auth-manage-input-bg: var(--input-bg, var(--ad-auth-surface, rgba(255, 255, 255, 0.86)));
+  --ad-auth-manage-input-text: var(--input-text, var(--foreground, var(--ad-auth-fg, #12202b)));
+  --ad-auth-manage-input-placeholder: var(--input-placeholder, var(--muted, #5b6b76));
+  --ad-auth-manage-ghost-hover: var(--btn-ghost-hover, rgba(15, 23, 42, 0.07));
+  --ad-auth-manage-ghost-border: var(--btn-ghost-border, var(--border-strong, rgba(15, 23, 42, 0.14)));
+  --ad-auth-manage-card-border: var(--card-border, var(--ad-auth-border, rgba(15, 23, 42, 0.14)));
+  --ad-auth-manage-divider: var(--section-divider, var(--border, rgba(15, 23, 42, 0.12)));
+  --ad-auth-manage-shadow: var(--shadow-soft, var(--ad-auth-card-shadow, 0 8px 24px rgba(2, 6, 23, 0.06)));
+  --ad-auth-manage-accent: var(--accent, var(--ad-auth-accent, #2563eb));
+  --ad-auth-manage-accent-strong: var(--accent-strong, var(--ad-auth-accent-strong, #1d4ed8));
+  --ad-auth-manage-accent-fg: var(--accent-fg, var(--ad-auth-accent-fg, #ffffff));
+  --ad-auth-manage-focus: var(--focus-ring, var(--ad-auth-focus, rgba(37, 99, 235, 0.45)));
+  --ad-auth-manage-highlight: var(--theme-highlight, var(--accent, #2563eb));
+  --ad-auth-manage-success: var(--success, var(--ad-auth-success, #16a34a));
+  --ad-auth-manage-danger: var(--danger, var(--ad-auth-danger, #dc2626));
+  color: var(--ad-auth-manage-fg);
+}
+
+html.dark .adAuthManage,
+html[data-theme="dark"] .adAuthManage {
+  --ad-auth-manage-fg: var(--foreground, var(--color-foreground, #e5edf9));
+  --ad-auth-manage-muted: var(--muted, #94a3b8);
+  --ad-auth-manage-border: var(--border, var(--card-border, rgba(148, 163, 184, 0.22)));
+  --ad-auth-manage-border-strong: var(--border-strong, rgba(148, 163, 184, 0.34));
+  --ad-auth-manage-surface: var(--surface, rgba(15, 23, 42, 0.56));
+  --ad-auth-manage-surface-raised: var(--surface-raised, rgba(30, 41, 59, 0.78));
+  --ad-auth-manage-dropdown: var(--dropdown-bg, var(--surface-raised, #0b1220));
+  --ad-auth-manage-input-bg: var(--input-bg, rgba(15, 23, 42, 0.78));
+  --ad-auth-manage-input-text: var(--input-text, var(--foreground, #e5edf9));
+  --ad-auth-manage-input-placeholder: var(--input-placeholder, var(--muted, #94a3b8));
+  --ad-auth-manage-ghost-hover: var(--btn-ghost-hover, rgba(148, 163, 184, 0.12));
+  --ad-auth-manage-ghost-border: var(--btn-ghost-border, rgba(148, 163, 184, 0.24));
+  --ad-auth-manage-card-border: var(--card-border, rgba(148, 163, 184, 0.26));
+  --ad-auth-manage-divider: var(--section-divider, rgba(148, 163, 184, 0.24));
+  --ad-auth-manage-shadow: var(--shadow-soft, 0 12px 32px rgba(0, 0, 0, 0.28));
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.light):not([data-theme="light"]) .adAuthManage {
+    --ad-auth-manage-fg: var(--foreground, var(--color-foreground, #e5edf9));
+    --ad-auth-manage-muted: var(--muted, #94a3b8);
+    --ad-auth-manage-border: var(--border, var(--card-border, rgba(148, 163, 184, 0.22)));
+    --ad-auth-manage-border-strong: var(--border-strong, rgba(148, 163, 184, 0.34));
+    --ad-auth-manage-surface: var(--surface, rgba(15, 23, 42, 0.56));
+    --ad-auth-manage-surface-raised: var(--surface-raised, rgba(30, 41, 59, 0.78));
+    --ad-auth-manage-dropdown: var(--dropdown-bg, var(--surface-raised, #0b1220));
+    --ad-auth-manage-input-bg: var(--input-bg, rgba(15, 23, 42, 0.78));
+    --ad-auth-manage-input-text: var(--input-text, var(--foreground, #e5edf9));
+    --ad-auth-manage-input-placeholder: var(--input-placeholder, var(--muted, #94a3b8));
+    --ad-auth-manage-ghost-hover: var(--btn-ghost-hover, rgba(148, 163, 184, 0.12));
+    --ad-auth-manage-ghost-border: var(--btn-ghost-border, rgba(148, 163, 184, 0.24));
+    --ad-auth-manage-card-border: var(--card-border, rgba(148, 163, 184, 0.26));
+    --ad-auth-manage-divider: var(--section-divider, rgba(148, 163, 184, 0.24));
+    --ad-auth-manage-shadow: var(--shadow-soft, 0 12px 32px rgba(0, 0, 0, 0.28));
+  }
+}

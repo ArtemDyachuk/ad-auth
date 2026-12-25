@@ -1,0 +1,171 @@
+.panel :global(section) {
+  padding: 16px 20px;
+}
+
+.panel :global(section + section) {
+  border-top: 1px solid var(--section-divider, var(--ad-auth-manage-divider, rgba(15, 23, 42, 0.12)));
+}
+
+.panel :global(h2) {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.sessionsPanel {
+  overflow: hidden;
+}
+
+.panel .sessionsSection {
+  padding: 0;
+}
+
+.sessionsBody {
+  margin: 0;
+}
+
+.sessionWell {
+  overflow: hidden;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)), var(--foreground, var(--ad-auth-manage-fg, #12202b)) 5%);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+:global(html.dark) .sessionWell {
+  background: color-mix(in srgb, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)), #000 36%);
+  box-shadow: inset 0 1px 3px rgba(2, 6, 23, 0.22);
+}
+
+.sessionList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sessionList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+.sessionList li + li {
+  border-top: 1px solid var(--section-divider, var(--ad-auth-manage-divider, rgba(15, 23, 42, 0.12)));
+}
+
+.sessionCurrent {
+  background: color-mix(in srgb, var(--theme-highlight, var(--ad-auth-manage-highlight, #2563eb)) 14%, transparent);
+}
+
+.sessionMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sessionIcon {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground, var(--ad-auth-manage-fg, #12202b)) 6%, transparent);
+  color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
+}
+
+.sessionList strong {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.sessionList li p {
+  margin: 2px 0 0;
+  color: var(--muted, var(--ad-auth-manage-muted, #5b6b76));
+  font-size: 0.84rem;
+}
+
+.sessionPlace {
+  color: var(--foreground, var(--ad-auth-manage-fg, #12202b)) !important;
+  font-weight: 600;
+}
+
+.sessionSignOut,
+.sessionOthers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  border-radius: 10px;
+  background: transparent;
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sessionSignOut:hover:not(:disabled),
+.sessionOthers:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 12%, transparent);
+}
+
+.sessionSignOut:disabled,
+.sessionOthers:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sessionOthersRow {
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--section-divider, var(--ad-auth-manage-divider, rgba(15, 23, 42, 0.12)));
+}
+
+.sessionOthers {
+  margin: 0;
+}
+
+.sessionError {
+  margin: 0;
+  padding: 12px 20px 0;
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  font-size: 0.86rem;
+}
+
+@media (max-width: 640px) {
+  .panel :global(section) {
+    padding: 14px 16px;
+  }
+
+  .panel .sessionsSection {
+    padding: 0;
+  }
+
+  .sessionList li {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+
+  .sessionSignOut {
+    align-self: stretch;
+  }
+
+  .sessionOthersRow {
+    padding: 14px 16px;
+  }
+
+  .sessionError {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

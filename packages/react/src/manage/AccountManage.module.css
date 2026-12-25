@@ -1,0 +1,384 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.authPanel :global(.adAuthAlert),
+.authPanel :global(.adAuthNotice) {
+  margin: 0;
+}
+
+.metaLabel {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.emailManage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.emailManage .ghostBtn {
+  align-self: center;
+}
+
+.emailLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 6px;
+  font-size: 0.95rem;
+}
+
+.emailChangeWrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin: 0 -20px -18px;
+  overflow: hidden;
+  animation: emailSlideDown 240ms ease-out;
+}
+
+.emailChangeClosing {
+  animation: emailSlideUp 240ms ease-out forwards;
+  pointer-events: none;
+}
+
+.emailChangeWrap > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.emailChange {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--section-divider, var(--ad-auth-manage-divider, rgba(15, 23, 42, 0.12)));
+  background: color-mix(in srgb, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)), var(--foreground, var(--ad-auth-manage-fg, #12202b)) 4%);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+:global(html.dark) .emailChange {
+  background: color-mix(in srgb, var(--surface-raised, var(--ad-auth-manage-surface-raised, #fff)), #000 36%);
+  box-shadow: inset 0 1px 3px rgba(2, 6, 23, 0.22);
+}
+
+.emailChangeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emailChangeRow .textInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
+}
+
+.textInput {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong, var(--ad-auth-manage-border-strong, rgba(15, 23, 42, 0.2)));
+  border-radius: 12px;
+  background: var(--input-bg, var(--ad-auth-manage-input-bg, #fff));
+  color: var(--input-text, var(--ad-auth-manage-input-text, #12202b));
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.textInput:focus {
+  border-color: var(--accent, var(--ad-auth-manage-accent, #2563eb));
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring, var(--ad-auth-manage-focus, rgba(37, 99, 235, 0.45))) 42%, transparent);
+}
+
+.emailCancel,
+.emailSubmit {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.emailCancel {
+  border: 1px solid var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  background: transparent;
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+}
+
+.emailCancel:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 12%, transparent);
+}
+
+.emailSubmit {
+  border: 0;
+  background: var(--accent, var(--ad-auth-manage-accent, #2563eb));
+  color: #fff;
+}
+
+.emailCancel:focus-visible,
+.emailSubmit:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--ad-auth-manage-focus, rgba(37, 99, 235, 0.45)));
+  outline-offset: 2px;
+}
+
+.emailSubmit:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.emailCancel:disabled,
+.emailSubmit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.emailNotice {
+  margin: 0;
+  color: var(--muted, var(--ad-auth-manage-muted, #5b6b76));
+  font-size: 0.82rem;
+}
+
+@keyframes emailSlideDown {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@keyframes emailSlideUp {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emailChangeWrap,
+  .emailChangeClosing {
+    animation: none;
+  }
+}
+
+.badgeOn,
+.badgeOff {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.badgeOn {
+  background: color-mix(in srgb, var(--success, var(--ad-auth-manage-success, #16a34a)) 16%, transparent);
+  color: var(--success, var(--ad-auth-manage-success, #16a34a));
+}
+
+.badgeOff {
+  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 14%, transparent);
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+}
+
+.ghostBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--btn-ghost-border, var(--ad-auth-manage-ghost-border, rgba(15, 23, 42, 0.14)));
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ghostBtn:hover:not(:disabled) {
+  background: var(--btn-ghost-hover, var(--ad-auth-manage-ghost-hover, rgba(15, 23, 42, 0.07)));
+}
+
+.ghostBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted, var(--ad-auth-manage-muted, #5b6b76));
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.errorMsg {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+}
+
+.actionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.dangerTitle {
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+}
+
+.dangerZone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: auto;
+  padding: 28px 0 0;
+}
+
+.deleteLink {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.deleteLink:hover,
+.deleteLink:focus-visible {
+  color: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 82%, var(--foreground, var(--ad-auth-manage-fg, #12202b)));
+}
+
+.dangerZoneOpen {
+  align-items: stretch;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--card-border, var(--ad-auth-manage-card-border, rgba(15, 23, 42, 0.14)));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 8%, transparent);
+  box-shadow: var(--shadow-soft, var(--ad-auth-manage-shadow, 0 8px 24px rgba(2, 6, 23, 0.06)));
+}
+
+.dangerBanner {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 16%, transparent);
+  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.deleteForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.deleteForm[hidden] {
+  display: none;
+}
+
+.deleteForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.deleteForm input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong, var(--ad-auth-manage-border-strong, rgba(15, 23, 42, 0.2)));
+  border-radius: 10px;
+  background: var(--input-bg, var(--ad-auth-manage-input-bg, #fff));
+  color: var(--input-text, var(--ad-auth-manage-input-text, #12202b));
+  font: inherit;
+}
+
+.usernameAnchor {
+  display: none;
+}
+
+.deleteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.deleteBtn,
+.cancelDeleteBtn {
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.deleteBtn {
+  border: 0;
+  background: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  color: #fff;
+}
+
+.deleteBtn:disabled,
+.cancelDeleteBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.cancelDeleteBtn {
+  border: 1px solid var(--btn-ghost-border, var(--ad-auth-manage-ghost-border, rgba(15, 23, 42, 0.14)));
+  background: transparent;
+  color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
+}
+
+@media (max-width: 640px) {
+  .section,
+  .dangerZoneOpen {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

@@ -5,7 +5,7 @@ Each consuming app owns its users, database, origin, secret, allowlist, and auth
 ## Install
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.16 @ad-auth/nextjs@0.1.16 @ad-auth/react@0.1.16 @ad-auth/email@0.1.16
+npm install --save-exact @ad-auth/server@0.1.17 @ad-auth/nextjs@0.1.17 @ad-auth/react@0.1.17 @ad-auth/email@0.1.17
 ```
 
 Use Node 24 and Next.js 16.2 or later. The packages ship TypeScript source, so transpile `@ad-auth/*` and copy the playground [`transpilePackages`](../apps/playground/next.config.mjs) list. Set `moduleResolution` to `"bundler"`, with `allowImportingTsExtensions` and `noEmit`.
@@ -26,6 +26,8 @@ Optional methods stay off until the app enables them:
 - Passkeys: `passkeys: true`
 
 Keep business rules in the app: `allowSignUp`, `beforeDeleteAccount`, protected routes, and resource authorization. `@ad-auth/react` is optional. `SignInForm` is the default sign-in card.
+
+For the shared account-management UI, render `SecurityManage` on the security page and `EmailManage` plus `DeleteAccountManage` on the account page. Keep tabs and app-specific profile fields in the consumer. `SecurityManage` needs session rows plus `onRevokeSession` and `onRevokeOtherSessions` callbacks, because Better Auth revoke needs a server-side session token. TOTP manage reauth posts to `/api/account/verify-password` by default. Adding a first password posts to `/api/account/password`. Deletion posts to `/api/account/delete`. Override those URLs when the app uses different routes. The manage styles read app tokens such as `--foreground`, `--muted`, `--card-border`, and `--danger`, and fall back when a token is missing.
 
 The shared forms use plain CSS and `--ad-auth-*` tokens. Override those tokens in the app stylesheet to change colors, card width, title size, radius, or glass blur. Import `@ad-auth/react/styles.css` only when a page needs the tokens without rendering a shared form.
 

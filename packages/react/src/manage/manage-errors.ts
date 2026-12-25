@@ -1,0 +1,36 @@
+type AuthError = {
+  code?: string;
+  message?: string;
+  status?: number;
+} | null | undefined;
+
+export function authErrorMessage(error: AuthError, fallback: string) {
+  if (error?.status === 429) return "Too many attempts. Wait a minute and try again.";
+  if (error?.code === "INVALID_EMAIL_OR_PASSWORD") return "Email or password is incorrect.";
+  if (error?.code === "INVALID_PASSWORD") return "Password is incorrect.";
+  if (error?.code === "EMAIL_NOT_VERIFIED") return "Confirm this email before signing in.";
+  if (error?.code === "PASSWORD_TOO_SHORT") return "Use at least 8 characters.";
+  if (error?.code === "PASSWORD_TOO_LONG") return "Use 64 characters or fewer.";
+  if (error?.code === "INVALID_TOKEN" || error?.code === "TOKEN_EXPIRED") {
+    return "This link is invalid or expired. Request a new one.";
+  }
+  if (error?.code === "INVALID_CODE" || error?.code === "INVALID_BACKUP_CODE") {
+    return "That code did not match. Try again.";
+  }
+  if (error?.code === "ACCOUNT_TEMPORARILY_LOCKED") {
+    return "Too many attempts. Wait a few minutes and try again.";
+  }
+  if (error?.code === "INVALID_TWO_FACTOR_COOKIE") {
+    return "This sign-in step expired. Sign in again.";
+  }
+  if (error?.code === "TWO_FACTOR_UNREADABLE") {
+    return error.message || "This authenticator can no longer be read. Reset it to continue.";
+  }
+  if (error?.code === "account_not_linked" || error?.message === "account not linked") {
+    return "This email already has an account. Sign in with your password, then link Google in security settings.";
+  }
+  if (error?.message === "Unable to create this account.") {
+    return "Unable to create this account.";
+  }
+  return error?.message || fallback;
+}
