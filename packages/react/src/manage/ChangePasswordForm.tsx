@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { authClient } from "../client";
+import { useAdAuthI18n } from "../i18n/provider";
 import { HiddenUsername, PasswordField } from "./PasswordField";
-import { authErrorMessage } from "./manage-errors";
-import { PASSWORD_HINT, PASSWORD_MAX_LENGTH, PASSWORD_RULES, passwordIssue } from "./password-policy";
+import { authErrorMessage, localizedPasswordIssue } from "./manage-errors";
+import { PASSWORD_MAX_LENGTH, PASSWORD_RULES, passwordIssue } from "./password-policy";
 import styles from "./AuthForm.module.css";
 
 export function ChangePasswordForm({
@@ -14,6 +15,7 @@ export function ChangePasswordForm({
   email: string;
   onCancel: () => void;
 }) {
+  const i18n = useAdAuthI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -25,13 +27,13 @@ export function ChangePasswordForm({
     const currentPassword = String(fields.get("currentPassword"));
     const newPassword = String(fields.get("newPassword"));
     const confirmPassword = String(fields.get("confirmPassword"));
-    const issue = passwordIssue(newPassword, email);
+    const issue = localizedPasswordIssue(passwordIssue(newPassword, email), i18n);
     if (issue) {
       setError(issue);
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(i18n.t("passwordsDoNotMatch"));
       return;
     }
 
@@ -45,13 +47,13 @@ export function ChangePasswordForm({
         revokeOtherSessions: true,
       });
       if (result.error) {
-        setError(authErrorMessage(result.error, "Could not change your password. Try again."));
+        setError(authErrorMessage(result.error, i18n.t("couldNotChangePassword"), i18n));
         return;
       }
       form.reset();
-      setNotice("Password changed. Your other sessions have been signed out.");
+      setNotice(i18n.t("passwordChanged"));
     } catch {
-      setError("Could not change your password. Try again.");
+      setError(i18n.t("couldNotChangePassword"));
     } finally {
       setBusy(false);
     }
@@ -63,24 +65,24 @@ export function ChangePasswordForm({
       <PasswordField
         id="current-password"
         name="currentPassword"
-        label="Current password"
+        label={i18n.t("currentPassword")}
         autoComplete="current-password"
         autoFocus
       />
       <PasswordField
         id="new-password"
         name="newPassword"
-        label="New password"
+        label={i18n.t("newPassword")}
         autoComplete="new-password"
         minLength={8}
         maxLength={PASSWORD_MAX_LENGTH}
         passwordRules={PASSWORD_RULES}
-        hint={PASSWORD_HINT}
+        hint={i18n.t("passwordHint")}
       />
       <PasswordField
         id="confirm-password"
         name="confirmPassword"
-        label="Confirm password"
+        label={i18n.t("confirmPassword")}
         autoComplete="new-password"
         minLength={8}
         maxLength={PASSWORD_MAX_LENGTH}
@@ -90,10 +92,10 @@ export function ChangePasswordForm({
       {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
       <div className={styles.passwordActions}>
         <button className={styles.passwordCancel} type="button" disabled={busy} onClick={onCancel}>
-          Cancel
+          {i18n.t("cancel")}
         </button>
         <button className={styles.passwordSubmit} type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Change password"}
+          {busy ? i18n.t("saving") : i18n.t("changePassword")}
         </button>
       </div>
     </form>

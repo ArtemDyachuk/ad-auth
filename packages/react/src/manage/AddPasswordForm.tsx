@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useAdAuthI18n } from "../i18n/provider";
 import { HiddenUsername, PasswordField } from "./PasswordField";
-import { authErrorMessage } from "./manage-errors";
-import { PASSWORD_HINT, PASSWORD_MAX_LENGTH, PASSWORD_RULES, passwordIssue } from "./password-policy";
+import { authErrorMessage, localizedPasswordIssue } from "./manage-errors";
+import { PASSWORD_MAX_LENGTH, PASSWORD_RULES, passwordIssue } from "./password-policy";
 import styles from "./AuthForm.module.css";
 
 export function AddPasswordForm({
@@ -15,6 +16,7 @@ export function AddPasswordForm({
   onCancel?: () => void;
   passwordUrl?: string;
 }) {
+  const i18n = useAdAuthI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -25,13 +27,13 @@ export function AddPasswordForm({
     const fields = new FormData(form);
     const password = String(fields.get("password"));
     const confirm = String(fields.get("confirmPassword"));
-    const issue = passwordIssue(password, email);
+    const issue = localizedPasswordIssue(passwordIssue(password, email), i18n);
     if (issue) {
       setError(issue);
       return;
     }
     if (password !== confirm) {
-      setError("Passwords do not match.");
+      setError(i18n.t("passwordsDoNotMatch"));
       return;
     }
 
@@ -46,14 +48,14 @@ export function AddPasswordForm({
       });
       const data = await response.json().catch(() => null) as { error?: string } | null;
       if (!response.ok) {
-        setError(authErrorMessage({ message: data?.error, status: response.status }, "Could not add a password. Try again."));
+        setError(authErrorMessage({ message: data?.error, status: response.status }, i18n.t("couldNotAddPassword"), i18n));
         return;
       }
       form.reset();
-      setNotice("Password added. You can sign in with email and password.");
+      setNotice(i18n.t("passwordAdded"));
       window.location.reload();
     } catch {
-      setError("Could not add a password. Try again.");
+      setError(i18n.t("couldNotAddPassword"));
     } finally {
       setBusy(false);
     }
@@ -65,18 +67,18 @@ export function AddPasswordForm({
       <PasswordField
         id="new-password"
         name="password"
-        label="New password"
+        label={i18n.t("newPassword")}
         autoComplete="new-password"
         minLength={8}
         maxLength={PASSWORD_MAX_LENGTH}
         passwordRules={PASSWORD_RULES}
-        hint={PASSWORD_HINT}
+        hint={i18n.t("passwordHint")}
         autoFocus
       />
       <PasswordField
         id="confirm-password"
         name="confirmPassword"
-        label="Confirm password"
+        label={i18n.t("confirmPassword")}
         autoComplete="new-password"
         minLength={8}
         maxLength={PASSWORD_MAX_LENGTH}
@@ -87,11 +89,11 @@ export function AddPasswordForm({
       <div className={styles.passwordActions}>
         {onCancel ? (
           <button className={styles.passwordCancel} type="button" disabled={busy} onClick={onCancel}>
-            Cancel
+            {i18n.t("cancel")}
           </button>
         ) : null}
         <button className={styles.passwordSubmit} type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Add a password"}
+          {busy ? i18n.t("saving") : i18n.t("addPassword")}
         </button>
       </div>
     </form>

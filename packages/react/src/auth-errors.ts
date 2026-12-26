@@ -38,15 +38,19 @@ export function authErrorMessage(error: AuthError, fallback: string) {
   return fallback;
 }
 
-export function googleCallbackError(code: string | undefined) {
+type GoogleCallbackI18n = {
+  t: (key: "accountNotLinked" | "googleCancelled" | "googleEmailNotVerified" | "unableToCreateAccount" | "couldNotContinueGoogle") => string;
+};
+
+export function googleCallbackError(code: string | undefined, i18n?: GoogleCallbackI18n) {
   if (!code) return "";
   if (code === "account_not_linked") {
-    return "This email already has an account. Sign in with your password, then link Google in security settings.";
+    return i18n?.t("accountNotLinked") ?? "This email already has an account. Sign in with your password, then link Google in security settings.";
   }
-  if (code === "access_denied") return "Google sign-in was cancelled.";
-  if (code === "email_not_verified") return "Confirm this Google email before signing in.";
+  if (code === "access_denied") return i18n?.t("googleCancelled") ?? "Google sign-in was cancelled.";
+  if (code === "email_not_verified") return i18n?.t("googleEmailNotVerified") ?? "Confirm this Google email before signing in.";
   if (code === "FORBIDDEN" || code === "unable_to_create_user" || code === "signup_disabled") {
-    return "Unable to create this account.";
+    return i18n?.t("unableToCreateAccount") ?? "Unable to create this account.";
   }
-  return "Could not continue with Google. Try again.";
+  return i18n?.t("couldNotContinueGoogle") ?? "Could not continue with Google. Try again.";
 }

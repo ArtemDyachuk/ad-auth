@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
+import { useAdAuthI18n } from "../i18n/provider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import "./manage-tokens.css";
 import styles from "./TotpSetupDialog.module.css";
@@ -20,6 +21,7 @@ export function BackupCodesDialog({
   onCopy: (value: string) => Promise<boolean>;
   onSave: () => void;
 }) {
+  const i18n = useAdAuthI18n();
   const mounted = useSyncExternalStore(subscribeToClient, () => true, () => false);
   const [copied, setCopied] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -52,9 +54,9 @@ export function BackupCodesDialog({
         aria-modal="true"
         aria-labelledby="backup-codes-title"
       >
-        <h2 id="backup-codes-title" className={styles.title}>Save backup codes</h2>
+        <h2 id="backup-codes-title" className={styles.title}>{i18n.t("saveBackupCodes")}</h2>
         <p className={styles.warning}>
-          Save these codes. You need them to regain access if you lose the authenticator.
+          {i18n.t("saveBackupCodesWarning")}
         </p>
         <div className={styles.body}>
           <ul className={`${styles.codes} ${copied ? styles.codesCopied : ""}`}>
@@ -66,24 +68,24 @@ export function BackupCodesDialog({
             onClick={() => void copy()}
           >
             {copied ? <Check size={16} aria-hidden /> : null}
-            Copy backup codes
+            {i18n.t("copyBackupCodes")}
           </button>
           <div className={styles.actions}>
             <button className={styles.cancel} type="button" onClick={() => setLeaveOpen(true)}>
-              Cancel
+              {i18n.t("cancel")}
             </button>
             <button className={styles.primary} type="button" onClick={onSave}>
-              I saved these codes
+              {i18n.t("iSavedCodes")}
             </button>
           </div>
         </div>
       </div>
       {leaveOpen ? (
         <ConfirmDialog
-          title="Leave without saving?"
-          message="These codes will not be shown again."
-          confirmLabel="Leave"
-          cancelLabel="Keep saving"
+          title={i18n.t("leaveWithoutSaving")}
+          message={i18n.t("codesNotShownAgain")}
+          confirmLabel={i18n.t("leave")}
+          cancelLabel={i18n.t("keepSaving")}
           onConfirm={onSave}
           onCancel={() => setLeaveOpen(false)}
         />

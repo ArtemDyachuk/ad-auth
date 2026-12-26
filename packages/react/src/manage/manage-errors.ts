@@ -1,36 +1,48 @@
+import { defaultAdAuthI18n, type AdAuthI18n } from "../i18n/create.ts";
+import type { AdAuthMessageKey } from "../i18n/en-messages.ts";
+
 type AuthError = {
   code?: string;
   message?: string;
   status?: number;
 } | null | undefined;
 
-export function authErrorMessage(error: AuthError, fallback: string) {
-  if (error?.status === 429) return "Too many attempts. Wait a minute and try again.";
-  if (error?.code === "INVALID_EMAIL_OR_PASSWORD") return "Email or password is incorrect.";
-  if (error?.code === "INVALID_PASSWORD") return "Password is incorrect.";
-  if (error?.code === "EMAIL_NOT_VERIFIED") return "Confirm this email before signing in.";
-  if (error?.code === "PASSWORD_TOO_SHORT") return "Use at least 8 characters.";
-  if (error?.code === "PASSWORD_TOO_LONG") return "Use 64 characters or fewer.";
-  if (error?.code === "INVALID_TOKEN" || error?.code === "TOKEN_EXPIRED") {
-    return "This link is invalid or expired. Request a new one.";
-  }
-  if (error?.code === "INVALID_CODE" || error?.code === "INVALID_BACKUP_CODE") {
-    return "That code did not match. Try again.";
-  }
-  if (error?.code === "ACCOUNT_TEMPORARILY_LOCKED") {
-    return "Too many attempts. Wait a few minutes and try again.";
-  }
-  if (error?.code === "INVALID_TWO_FACTOR_COOKIE") {
-    return "This sign-in step expired. Sign in again.";
-  }
-  if (error?.code === "TWO_FACTOR_UNREADABLE") {
-    return error.message || "This authenticator can no longer be read. Reset it to continue.";
-  }
-  if (error?.code === "account_not_linked" || error?.message === "account not linked") {
-    return "This email already has an account. Sign in with your password, then link Google in security settings.";
-  }
-  if (error?.message === "Unable to create this account.") {
-    return "Unable to create this account.";
-  }
-  return error?.message || fallback;
+const SAFE_MESSAGES: Record<string, AdAuthMessageKey> = {
+  "Use 8 to 64 characters.": "passwordLength",
+  "Use at least one letter and one number.": "passwordLetterNumber",
+  "Choose a password that is not your email.": "passwordNotEmail",
+  "Unable to create this account.": "unableToCreateAccount",
+  "account not linked": "accountNotLinked",
+  "Invalid two factor cookie": "signInStepExpired",
+};
+
+export function authErrorMessage(
+  error: AuthError,
+  fallback: string,
+  i18n: AdAuthI18n = defaultAdAuthI18n,
+) {
+  if (error?.status === 429) return i18n.t("tooManyAttempts");
+  if (error?.code === "INVALID_EMAIL_OR_PASSWORD") return i18n.t("emailOrPasswordIncorrect");
+  if (error?.code === "INVALID_PASSWORD") return i18n.t("passwordIncorrect");
+  if (error?.code === "EMAIL_NOT_VERIFIED") return i18n.t("confirmEmail");
+  if (error?.code === "PASSWORD_TOO_SHORT") return i18n.t("passwordTooShort");
+  if (error?.code === "PASSWORD_TOO_LONG") return i18n.t("passwordTooLong");
+  if (error?.code === "INVALID_TOKEN" || error?.code === "TOKEN_EXPIRED") return i18n.t("linkInvalid");
+  if (error?.code === "INVALID_CODE" || error?.code === "INVALID_BACKUP_CODE") return i18n.t("codeMismatch");
+  if (error?.code === "ACCOUNT_TEMPORARILY_LOCKED") return i18n.t("tooManyAttemptsWait");
+  if (error?.code === "INVALID_TWO_FACTOR_COOKIE") return i18n.t("signInStepExpired");
+  if (error?.code === "TWO_FACTOR_UNREADABLE") return i18n.t("authenticatorUnreadable");
+  if (error?.code === "account_not_linked") return i18n.t("accountNotLinked");
+  const mapped = error?.message ? SAFE_MESSAGES[error.message] : undefined;
+  if (mapped) return i18n.t(mapped);
+  return fallback;
+}
+
+export function localizedPasswordIssue(
+  issue: string | null,
+  i18n: AdAuthI18n = defaultAdAuthI18n,
+) {
+  if (!issue) return null;
+  const mapped = SAFE_MESSAGES[issue];
+  return mapped ? i18n.t(mapped) : i18n.t("passwordHint");
 }

@@ -74,7 +74,7 @@ test("playground checklist", async ({ page, browser }) => {
   await expect(remainingPage).toHaveURL("/account");
 
   await page.goto("/account/security");
-  await page.getByRole("button", { name: "Change password" }).click();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
   await page.getByLabel("Current password").fill(password);
   await page.getByLabel("New password").fill(nextPassword);
   await page.getByLabel("Confirm password").fill(nextPassword);
@@ -152,7 +152,7 @@ test("playground checklist", async ({ page, browser }) => {
       automaticPresenceSimulation: true,
     },
   });
-  await page.getByRole("button", { name: "Add passkey" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(status(page, "Passkey added")).toBeVisible();
   await signOut(page);
   await page.getByRole("button", { name: "Passkey" }).click();

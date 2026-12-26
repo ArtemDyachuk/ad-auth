@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useSyncExternalStore } from "react";
+import { useAdAuthI18n } from "../i18n/provider";
 import "./manage-tokens.css";
 import styles from "./ConfirmDialog.module.css";
 
@@ -13,8 +14,8 @@ function subscribeToClient() {
 export function ConfirmDialog({
   title,
   message,
-  confirmLabel = "Discard",
-  cancelLabel = "Keep editing",
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
 }: {
@@ -25,7 +26,10 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const i18n = useAdAuthI18n();
   const mounted = useSyncExternalStore(subscribeToClient, () => true, () => false);
+  const resolvedConfirm = confirmLabel ?? i18n.t("discard");
+  const resolvedCancel = cancelLabel ?? i18n.t("keepEditing");
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -50,10 +54,10 @@ export function ConfirmDialog({
         <p className={styles.message}>{message}</p>
         <div className={styles.actions}>
           <button className={styles.keepBtn} type="button" onClick={onCancel}>
-            {cancelLabel}
+            {resolvedCancel}
           </button>
           <button className={styles.discardBtn} type="button" onClick={onConfirm}>
-            {confirmLabel}
+            {resolvedConfirm}
           </button>
         </div>
       </div>

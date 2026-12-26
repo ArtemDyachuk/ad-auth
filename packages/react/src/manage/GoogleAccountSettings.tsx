@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authClient } from "../client";
+import { useAdAuthI18n } from "../i18n/provider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { GoogleMark } from "./GoogleMark";
 import { ReauthDialog } from "./ReauthDialog";
@@ -35,6 +36,7 @@ export function GoogleAccountSettings({
   hasPassword: boolean;
   returnTo?: string;
 }) {
+  const i18n = useAdAuthI18n();
   const keys = authClient.useListPasskeys();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -52,11 +54,11 @@ export function GoogleAccountSettings({
         errorCallbackURL: returnTo,
       });
       if (result.error) {
-        setError(authErrorMessage(result.error, "Could not link Google. Try again."));
+        setError(authErrorMessage(result.error, i18n.t("couldNotLinkGoogle"), i18n));
         setBusy(false);
       }
     } catch {
-      setError("Could not link Google. Try again.");
+      setError(i18n.t("couldNotLinkGoogle"));
       setBusy(false);
     }
   }
@@ -74,13 +76,13 @@ export function GoogleAccountSettings({
           setReauth(true);
           return;
         }
-        setError(authErrorMessage(result.error, "Could not unlink Google. Try again."));
+        setError(authErrorMessage(result.error, i18n.t("couldNotUnlinkGoogle"), i18n));
         return;
       }
       writePending("");
       window.location.reload();
     } catch {
-      setError("Could not unlink Google. Try again.");
+      setError(i18n.t("couldNotUnlinkGoogle"));
     } finally {
       setBusy(false);
     }
@@ -91,7 +93,7 @@ export function GoogleAccountSettings({
     void resumePendingReauth(REAUTH_KEY, pendingFlag).then((pending) => {
       if (!active || pending == null) return;
       if (pending === "mismatch") {
-        setError("Sign in with the same account to disconnect Google.");
+        setError(i18n.t("signInSameAccountGoogle"));
         return;
       }
       void unlink();
@@ -107,8 +109,8 @@ export function GoogleAccountSettings({
     <section>
       <SecuritySectionHeader
         icon={<GoogleMark />}
-        title="Google"
-        description={linked ? "Connected" : "Not connected"}
+        title={i18n.t("google")}
+        description={linked ? i18n.t("connected") : i18n.t("notConnected")}
         action={linked ? (
           <span className={canUnlink ? undefined : styles.actionTooltip}>
             <button
@@ -117,23 +119,23 @@ export function GoogleAccountSettings({
               type="button"
               disabled={busy && canUnlink}
               aria-disabled={!canUnlink || undefined}
-              aria-label={canUnlink ? "Disconnect" : "Cannot disconnect Google"}
+              aria-label={canUnlink ? i18n.t("disconnect") : i18n.t("cannotDisconnectGoogle")}
               onClick={canUnlink && !busy ? () => {
                 setConfirmUnlink(true);
                 setError("");
                 setNotice("");
               } : undefined}
             >
-              Disconnect
+              {i18n.t("disconnect")}
             </button>
             {canUnlink ? null : (
-              <span className={styles.actionTooltipText} role="tooltip">Keep a password or passkey to disconnect Google.</span>
+              <span className={styles.actionTooltipText} role="tooltip">{i18n.t("keepPasswordOrPasskeyToDisconnect")}</span>
             )}
           </span>
         ) : (
           <button className={`${styles.google} ${styles.cardAction}`} data-variant="google" type="button" disabled={busy} onClick={() => void link()}>
             <GoogleMark />
-            {busy ? "Continuing…" : "Link"}
+            {busy ? i18n.t("continuing") : i18n.t("connect")}
           </button>
         )}
       />
@@ -141,10 +143,10 @@ export function GoogleAccountSettings({
       {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
       {confirmUnlink ? (
         <ConfirmDialog
-          title="Disconnect Google?"
-          message="You will no longer be able to sign in with Google."
-          confirmLabel="Disconnect"
-          cancelLabel="Keep"
+          title={i18n.t("disconnectGoogleTitle")}
+          message={i18n.t("disconnectGoogleMessage")}
+          confirmLabel={i18n.t("disconnect")}
+          cancelLabel={i18n.t("keep")}
           onConfirm={() => void unlink()}
           onCancel={() => setConfirmUnlink(false)}
         />
@@ -155,7 +157,7 @@ export function GoogleAccountSettings({
           hasPassword={hasPassword}
           googleLinked={linked}
           hasPasskey={(keys.data ?? []).length > 0}
-          message="Sign in again to unlink Google."
+          message={i18n.t("signInAgainUnlinkGoogle")}
           returnTo={returnTo}
           onConfirmed={() => {
             setReauth(false);

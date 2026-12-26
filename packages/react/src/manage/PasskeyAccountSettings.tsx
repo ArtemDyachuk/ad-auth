@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Fingerprint, Pencil } from "lucide-react";
 import { authClient } from "../client";
+import { useAdAuthI18n } from "../i18n/provider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ReauthDialog } from "./ReauthDialog";
 import { SecuritySectionHeader } from "./SecuritySectionHeader";
@@ -29,13 +30,6 @@ function cancelled(error: object | null | undefined) {
   return code === "AUTH_CANCELLED" || code === "REGISTRATION_CANCELLED";
 }
 
-function addedOn(value: string | Date | null | undefined) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return `Added ${date.toLocaleDateString()}`;
-}
-
 function parsePendingAction(value: unknown): PendingAction | null {
   const action = value as PendingAction | null;
   if (action?.type === "add") return { type: "add" };
@@ -60,6 +54,7 @@ export function PasskeyAccountSettings({
   googleLinked: boolean;
   returnTo?: string;
 }) {
+  const i18n = useAdAuthI18n();
   const keys = authClient.useListPasskeys();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -71,12 +66,10 @@ export function PasskeyAccountSettings({
   const passkeys = (keys.data ?? []) as PasskeyRow[];
   const canRemove = otherMethods || passkeys.length > 1;
   const passkeyDescription = keys.isPending
-    ? "Loading…"
+    ? i18n.t("loading")
     : passkeys.length === 0
-      ? "No passkeys added"
-      : passkeys.length === 1
-        ? "1 passkey"
-        : `${passkeys.length} passkeys`;
+      ? i18n.t("noPasskeys")
+      : i18n.t("passkeyCount", { count: passkeys.length });
 
   function askToConfirm(action: PendingAction) {
     setReauth(action);
@@ -89,22 +82,22 @@ export function PasskeyAccountSettings({
     setError("");
     setNotice("");
     try {
-      const result = await authClient.passkey.addPasskey({ name: "Passkey" });
+      const result = await authClient.passkey.addPasskey({ name: i18n.t("passkeyDefaultName") });
       if (result.error) {
         if (stale(result.error)) {
           askToConfirm({ type: "add" });
           return;
         }
         setError(cancelled(result.error)
-          ? "Passkey setup was cancelled."
-          : "Could not add a passkey. Try again.");
+          ? i18n.t("passkeySetupCancelled")
+          : i18n.t("couldNotAddPasskey"));
         return;
       }
       writePending("", null);
-      setNotice("Passkey added. You can use it the next time you sign in.");
+      setNotice(i18n.t("passkeyAdded"));
       void keys.refetch();
     } catch {
-      setError("Could not add a passkey. Try again.");
+      setError(i18n.t("couldNotAddPasskey"));
     } finally {
       setBusy(false);
     }
@@ -120,14 +113,14 @@ export function PasskeyAccountSettings({
     try {
       const result = await authClient.passkey.updatePasskey({ id, name });
       if (result.error) {
-        setError("Could not rename that passkey. Try again.");
+        setError(i18n.t("couldNotRenamePasskey"));
         return;
       }
       setEditingId(null);
-      setNotice("Passkey renamed.");
+      setNotice(i18n.t("passkeyRenamed"));
       void keys.refetch();
     } catch {
-      setError("Could not rename that passkey. Try again.");
+      setError(i18n.t("couldNotRenamePasskey"));
     } finally {
       setBusy(false);
     }
@@ -145,14 +138,14 @@ export function PasskeyAccountSettings({
           askToConfirm({ type: "remove", id });
           return;
         }
-        setError("Could not remove that passkey. Try again.");
+        setError(i18n.t("couldNotRemovePasskey"));
         return;
       }
       writePending("", null);
-      setNotice("Passkey removed.");
+      setNotice(i18n.t("passkeyRemoved"));
       void keys.refetch();
     } catch {
-      setError("Could not remove that passkey. Try again.");
+      setError(i18n.t("couldNotRemovePasskey"));
     } finally {
       setBusy(false);
     }
@@ -173,14 +166,14 @@ export function PasskeyAccountSettings({
     void resumePendingReauth(REAUTH_KEY, parsePendingAction).then((pending) => {
       if (!active || pending == null) return;
       if (pending === "mismatch") {
-        setError("Sign in with the same account to change passkeys.");
+        setError(i18n.t("signInSameAccountPasskeys"));
         return;
       }
       if (pending.type === "remove") {
         void remove(pending.id);
         return;
       }
-      setNotice("Confirmed. Add the passkey now.");
+      setNotice(i18n.t("confirmedAddPasskey"));
     });
     return () => {
       active = false;
@@ -193,19 +186,19 @@ export function PasskeyAccountSettings({
     <section>
       <SecuritySectionHeader
         icon={<Fingerprint size={18} />}
-        title="Passkeys"
+        title={i18n.t("passkeys")}
         description={passkeyDescription}
         action={(
           <button className={`${styles.secondary} ${styles.cardAction}`} data-variant="ghost" type="button" disabled={busy} onClick={() => void add()}>
-            {busy && !reauth ? "Waiting…" : "Add passkey"}
+            {busy && !reauth ? i18n.t("waiting") : i18n.t("addPasskey")}
           </button>
         )}
       />
       {passkeys.length ? (
         <ul className={styles.passkeyList}>
           {passkeys.map((key) => {
-            const date = addedOn(key.createdAt);
-            const label = key.name || "Passkey";
+            const date = key.createdAt ? i18n.formatDate(key.createdAt) : "";
+            const label = key.name || i18n.t("passkeyDefaultName");
             return (
               <li key={key.id}>
                 {editingId === key.id ? (
@@ -214,11 +207,11 @@ export function PasskeyAccountSettings({
                       value={draftName}
                       maxLength={40}
                       autoFocus
-                      aria-label="Passkey name"
+                      aria-label={i18n.t("passkeyName")}
                       onChange={(event) => setDraftName(event.target.value)}
                     />
                     <button className={styles.compactButton} type="submit" disabled={busy || !draftName.trim()}>
-                      Save
+                      {i18n.t("save")}
                     </button>
                     <button
                       className={styles.secondary}
@@ -227,7 +220,7 @@ export function PasskeyAccountSettings({
                       disabled={busy}
                       onClick={() => setEditingId(null)}
                     >
-                      Cancel
+                      {i18n.t("cancel")}
                     </button>
                   </form>
                 ) : (
@@ -239,7 +232,7 @@ export function PasskeyAccountSettings({
                           className={styles.passkeyIconBtn}
                           type="button"
                           disabled={busy}
-                          aria-label={`Rename ${label}`}
+                          aria-label={i18n.t("renamePasskey", { name: label })}
                           onClick={() => {
                             setEditingId(key.id);
                             setDraftName(label);
@@ -250,7 +243,7 @@ export function PasskeyAccountSettings({
                           <Pencil size={14} aria-hidden />
                         </button>
                       </span>
-                      {date ? <span className={styles.passkeyDate}>{date}</span> : null}
+                      {date ? <span className={styles.passkeyDate}>{i18n.t("addedOn", { date })}</span> : null}
                     </div>
                     {canRemove ? (
                       <button
@@ -259,7 +252,7 @@ export function PasskeyAccountSettings({
                         disabled={busy}
                         onClick={() => setPendingRemove(key.id)}
                       >
-                        Remove
+                        {i18n.t("remove")}
                       </button>
                     ) : (
                       <span className={styles.actionTooltip}>
@@ -267,11 +260,11 @@ export function PasskeyAccountSettings({
                           className={styles.removeBtn}
                           type="button"
                           aria-disabled="true"
-                          aria-label="Cannot remove passkey"
+                          aria-label={i18n.t("cannotRemovePasskey")}
                         >
-                          Remove
+                          {i18n.t("remove")}
                         </button>
-                        <span className={styles.actionTooltipText} role="tooltip">Keep a password or Google to remove this passkey.</span>
+                        <span className={styles.actionTooltipText} role="tooltip">{i18n.t("keepPasswordOrGoogleToRemovePasskey")}</span>
                       </span>
                     )}
                   </>
@@ -285,10 +278,10 @@ export function PasskeyAccountSettings({
       {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
       {pendingRemove ? (
         <ConfirmDialog
-          title="Remove this passkey?"
-          message="This device will no longer be able to sign in with that passkey."
-          confirmLabel="Remove"
-          cancelLabel="Keep"
+          title={i18n.t("removePasskeyTitle")}
+          message={i18n.t("removePasskeyMessage")}
+          confirmLabel={i18n.t("remove")}
+          cancelLabel={i18n.t("keep")}
           onConfirm={() => void remove(pendingRemove)}
           onCancel={() => setPendingRemove(null)}
         />

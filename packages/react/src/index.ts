@@ -5,6 +5,15 @@ export { EmailField, SignInPasswordField } from "./fields";
 export { Login } from "./login";
 export { SignInForm } from "./sign-in-form";
 export { authErrorMessage, googleCallbackError, isUnverifiedEmail } from "./auth-errors";
+export {
+  adAuthEnMessages,
+  adAuthMessageKeys,
+  type AdAuthMessageKey,
+  type AdAuthMessageOverrides,
+  type AdAuthMessages,
+} from "./i18n/en-messages";
+export { createAdAuthI18n, defaultAdAuthI18n, type AdAuthI18n, type AdAuthI18nOptions } from "./i18n/create";
+export { AdAuthI18nProvider, useAdAuthI18n } from "./i18n/provider";
 export { SecuritySettings } from "./security";
 export { SignOut } from "./sign-out";
 export { RequestAuthEmail, ResetPasswordForm } from "./recovery";

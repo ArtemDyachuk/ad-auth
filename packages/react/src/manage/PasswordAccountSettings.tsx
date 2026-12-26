@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type AnimationEvent } from "react";
 import { KeyRound } from "lucide-react";
+import { useAdAuthI18n } from "../i18n/provider";
 import { AddPasswordForm } from "./AddPasswordForm";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { SecuritySectionHeader } from "./SecuritySectionHeader";
@@ -16,6 +17,7 @@ export function PasswordAccountSettings({
   email: string;
   passwordUrl?: string;
 }) {
+  const i18n = useAdAuthI18n();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
 
@@ -52,8 +54,8 @@ export function PasswordAccountSettings({
     <section>
       <SecuritySectionHeader
         icon={<KeyRound size={18} />}
-        title="Password"
-        description={hasPassword ? "Configured" : "Not configured"}
+        title={i18n.t("password")}
+        description={hasPassword ? i18n.t("passwordConfigured") : i18n.t("passwordNotConfigured")}
         action={(
           <button
             className={`${styles.secondary} ${styles.cardAction}${open ? ` ${styles.cardActionActive}` : ""}`}
@@ -62,7 +64,7 @@ export function PasswordAccountSettings({
             aria-expanded={open}
             onClick={open ? closeForm : openForm}
           >
-            {hasPassword ? "Change password" : "Add a password"}
+            {hasPassword ? i18n.t("change") : i18n.t("add")}
           </button>
         )}
       />

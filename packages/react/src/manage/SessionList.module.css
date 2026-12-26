@@ -15,7 +15,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
+  min-width: 0;
+  padding: 10px 14px;
 }
 
 .sessionList li + li,
@@ -27,6 +28,11 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sessionCopy {
   min-width: 0;
 }
 
@@ -48,8 +54,9 @@
 }
 
 .sessionList strong {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .sessionCurrentBadge {
@@ -60,7 +67,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--success, var(--ad-auth-manage-success, #16a34a)) 18%, transparent);
   color: var(--success, var(--ad-auth-manage-success, #16a34a));
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 650;
   line-height: 1;
 }
@@ -68,7 +75,8 @@
 .sessionList li p {
   margin: 2px 0 0;
   color: var(--muted, var(--ad-auth-manage-muted, #5b6b76));
-  font-size: 0.84rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
 
 .sessionPlace {
@@ -81,15 +89,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  min-height: 36px;
-  padding: 6px 12px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 1px solid var(--btn-ghost-border, var(--ad-auth-manage-ghost-border, rgba(15, 23, 42, 0.14)));
   border-radius: 10px;
   background: transparent;
   color: var(--foreground, var(--ad-auth-manage-fg, #12202b));
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
   cursor: pointer;
 }
 
@@ -101,19 +107,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
+  min-height: 36px;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
+  color: var(--accent, var(--ad-auth-manage-accent, #2563eb));
   font: inherit;
   font-size: 0.86rem;
   font-weight: 650;
+  text-align: left;
   cursor: pointer;
 }
 
 .sessionOthers:hover:not(:disabled) {
-  color: color-mix(in srgb, var(--danger, var(--ad-auth-manage-danger, #dc2626)) 82%, var(--foreground, var(--ad-auth-manage-fg, #12202b)));
+  color: color-mix(in srgb, var(--accent, var(--ad-auth-manage-accent, #2563eb)) 82%, var(--foreground, var(--ad-auth-manage-fg, #12202b)));
 }
 
 .sessionSignOut:disabled,
@@ -123,18 +131,20 @@
 }
 
 .sessionOthersRow {
-  padding: 14px 20px 16px;
+  display: flex;
+  justify-content: center;
+  padding: 12px 14px;
 }
 
 .sessionError {
   margin: 0;
-  padding: 12px 20px 0;
+  padding: 12px 14px 0;
   color: var(--danger, var(--ad-auth-manage-danger, #dc2626));
   font-size: 0.86rem;
 }
 
 .sessionRetryRow {
-  padding: 12px 20px 16px;
+  padding: 12px 14px 14px;
 }
 
 .sessionRetry {
@@ -159,26 +169,16 @@
 
 @media (max-width: 640px) {
   .sessionList li {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 14px 16px;
-  }
-
-  .sessionSignOut {
-    align-self: stretch;
+    padding: 10px 12px;
   }
 
   .sessionOthersRow {
-    padding: 14px 16px;
+    padding: 12px;
   }
 
-  .sessionError {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
+  .sessionError,
   .sessionRetryRow {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 12px;
+    padding-right: 12px;
   }
 }

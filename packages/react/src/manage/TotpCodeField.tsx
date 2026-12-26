@@ -1,11 +1,12 @@
 "use client";
 
+import { useAdAuthI18n } from "../i18n/provider";
 import styles from "./AuthForm.module.css";
 
 export function TotpCodeField({
   id = "totp-code",
   name = "code",
-  label = "Authenticator code",
+  label,
   autoFocus = false,
 }: {
   id?: string;
@@ -13,9 +14,11 @@ export function TotpCodeField({
   label?: string;
   autoFocus?: boolean;
 }) {
+  const i18n = useAdAuthI18n();
+  const fieldLabel = label ?? i18n.t("enterAuthenticatorCode");
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>{label}</label>
+      <label className={styles.label} htmlFor={id}>{fieldLabel}</label>
       <input
         id={id}
         className={`${styles.input} ${styles.totpInput}`}

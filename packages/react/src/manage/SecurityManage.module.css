@@ -18,13 +18,13 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .groupLabel {
@@ -106,7 +106,7 @@
 }
 
 .panel :global(section) {
-  padding: 16px 20px;
+  padding: 10px 14px;
 }
 
 .panel :global(section + section) {
@@ -143,7 +143,7 @@
   }
 
   .panel :global(section) {
-    padding: 14px 16px;
+    padding: 10px 12px;
   }
 
   .panel .sessionsSection {

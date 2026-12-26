@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy } from "lucide-react";
+import { useAdAuthI18n } from "../i18n/provider";
 import { TotpQrCode } from "../totp-fields";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HiddenUsername, PasswordField } from "./PasswordField";
@@ -48,6 +49,7 @@ export function TotpSetupDialog({
   onCancel: () => void;
   onSave: () => void;
 }) {
+  const i18n = useAdAuthI18n();
   const mounted = useSyncExternalStore(subscribeToClient, () => true, () => false);
   const [copied, setCopied] = useState({ verified, done: false });
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -89,7 +91,7 @@ export function TotpSetupDialog({
 
   if (!mounted) return null;
 
-  const title = verified ? "Save backup codes" : "Set up authenticator";
+  const title = verified ? i18n.t("saveBackupCodes") : i18n.t("setUpAuthenticator");
 
   return createPortal(
     <div className={`adAuthManage ${styles.backdrop}`} role="presentation">
@@ -100,14 +102,14 @@ export function TotpSetupDialog({
         aria-labelledby="totp-setup-title"
       >
         {enrollment ? (
-          <p className={styles.step}>{verified ? "Step 2 of 2" : "Step 1 of 2"}</p>
+          <p className={styles.step}>{i18n.t("stepOf", { step: verified ? 2 : 1, total: 2 })}</p>
         ) : null}
         <h2 id="totp-setup-title" className={styles.title}>{title}</h2>
         {!enrollment ? (
-          <p className={styles.message}>Enter your password to start.</p>
+          <p className={styles.message}>{i18n.t("enterPasswordToStart")}</p>
         ) : verified ? (
           <p className={styles.warning}>
-            Save these codes. You need them to regain access if you lose the authenticator.
+            {i18n.t("saveBackupCodesWarning")}
           </p>
         ) : null}
         {error ? <p className={`${formStyles.alert} ${styles.alert}`} role="alert">{error}</p> : null}
@@ -118,16 +120,16 @@ export function TotpSetupDialog({
             <PasswordField
               id="totp-setup-password"
               name="currentPassword"
-              label="Current password"
+              label={i18n.t("currentPassword")}
               autoComplete="current-password"
               autoFocus
             />
             <div className={styles.actions}>
               <button className={styles.cancel} type="button" disabled={busy} onClick={onCancel}>
-                Cancel
+                {i18n.t("cancel")}
               </button>
               <button className={styles.primary} type="submit" disabled={busy}>
-                {busy ? "Working…" : "Continue"}
+                {busy ? i18n.t("working") : i18n.t("continue")}
               </button>
             </div>
           </form>
@@ -137,30 +139,30 @@ export function TotpSetupDialog({
           <form className={styles.body} data-auth-form="" method="post" onSubmit={(event) => void submitCode(event)}>
             <HiddenUsername email={email} />
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>Scan QR code</h3>
+              <h3 className={styles.sectionTitle}>{i18n.t("scanQr")}</h3>
               <div className={styles.qr}><TotpQrCode uri={enrollment.uri} /></div>
             </section>
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>{"Can't scan? Copy code"}</h3>
+              <h3 className={styles.sectionTitle}>{i18n.t("cannotScanCopy")}</h3>
               <div className={styles.keyRow}>
                 <p className={styles.secret}>{formatSetupKey(enrollment.secret)}</p>
                 <button
                   className={`${styles.iconBtn} ${copiedDone ? styles.iconBtnCopied : ""}`}
                   type="button"
-                  aria-label={copiedDone ? "Setup key copied" : "Copy setup key"}
+                  aria-label={copiedDone ? i18n.t("setupKeyCopied") : i18n.t("copySetupKey")}
                   onClick={() => void copy(enrollment.secret)}
                 >
                   {copiedDone ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
                 </button>
               </div>
             </section>
-            <TotpCodeField label="Enter authenticator code" />
+            <TotpCodeField label={i18n.t("enterAuthenticatorCode")} />
             <div className={styles.actions}>
               <button className={styles.cancel} type="button" disabled={busy} onClick={onCancel}>
-                Cancel
+                {i18n.t("cancel")}
               </button>
               <button className={styles.primary} type="submit" disabled={busy}>
-                {busy ? "Working…" : "Confirm and continue"}
+                {busy ? i18n.t("working") : i18n.t("confirmAndContinue")}
               </button>
             </div>
           </form>
@@ -177,14 +179,14 @@ export function TotpSetupDialog({
               onClick={() => void copy(enrollment.backupCodes.join("\n"))}
             >
               {copiedDone ? <Check size={16} aria-hidden /> : null}
-              Copy backup codes
+              {i18n.t("copyBackupCodes")}
             </button>
             <div className={styles.actions}>
               <button className={styles.cancel} type="button" onClick={() => setLeaveOpen(true)}>
-                Cancel
+                {i18n.t("cancel")}
               </button>
               <button className={styles.primary} type="button" onClick={onSave}>
-                I saved these codes
+                {i18n.t("iSavedCodes")}
               </button>
             </div>
           </div>
@@ -192,12 +194,10 @@ export function TotpSetupDialog({
       </div>
       {leaveOpen ? (
         <ConfirmDialog
-          title="Leave without saving?"
-          message={verified
-            ? "These codes will not be shown again."
-            : "You will need to start from scratch."}
-          confirmLabel="Leave"
-          cancelLabel="Keep saving"
+          title={i18n.t("leaveWithoutSaving")}
+          message={verified ? i18n.t("codesNotShownAgain") : i18n.t("startFromScratch")}
+          confirmLabel={i18n.t("leave")}
+          cancelLabel={i18n.t("keepSaving")}
           onConfirm={onCancel}
           onCancel={() => setLeaveOpen(false)}
         />

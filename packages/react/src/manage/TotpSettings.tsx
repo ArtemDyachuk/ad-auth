@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Smartphone } from "lucide-react";
 import { authClient } from "../client";
+import { useAdAuthI18n } from "../i18n/provider";
 import { parseTotpUri } from "../totp.ts";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { BackupCodesDialog } from "./BackupCodesDialog";
@@ -33,6 +34,7 @@ export function TotpSettings({
   verifyPasswordUrl?: string;
   returnTo?: string;
 }) {
+  const i18n = useAdAuthI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -53,7 +55,7 @@ export function TotpSettings({
     try {
       const result = await authClient.twoFactor.enable({ password, method: "totp" });
       if (result.error || !result.data || !("totpURI" in result.data) || !result.data.totpURI) {
-        setError(authErrorMessage(result.error, "Could not start authenticator setup."));
+        setError(authErrorMessage(result.error, i18n.t("couldNotStartAuthenticator"), i18n));
         return;
       }
       const setup = parseTotpUri(result.data.totpURI);
@@ -64,7 +66,7 @@ export function TotpSettings({
       });
       setBackupCodes(null);
     } catch {
-      setError("Could not start authenticator setup.");
+      setError(i18n.t("couldNotStartAuthenticator"));
     } finally {
       setBusy(false);
     }
@@ -76,13 +78,13 @@ export function TotpSettings({
     try {
       const result = await authClient.twoFactor.verifyTotp({ code });
       if (result.error) {
-        setError(authErrorMessage(result.error, "That code did not match. Try the current code."));
+        setError(authErrorMessage(result.error, i18n.t("codeDidNotMatchCurrent"), i18n));
         return;
       }
       setActive(true);
       setVerified(true);
     } catch {
-      setError("Could not verify that code.");
+      setError(i18n.t("couldNotVerifyCode"));
     } finally {
       setBusy(false);
     }
@@ -93,7 +95,7 @@ export function TotpSettings({
     setSetupOpen(false);
     setVerified(false);
     setBackupCodes(null);
-    setNotice("Authenticator app is on.");
+    setNotice(i18n.t("authenticatorOn"));
   }
 
   async function disable() {
@@ -108,7 +110,7 @@ export function TotpSettings({
     try {
       const result = await authClient.twoFactor.disable({ password: managePassword });
       if (result.error) {
-        setError(authErrorMessage(result.error, "Could not turn off the authenticator app."));
+        setError(authErrorMessage(result.error, i18n.t("couldNotTurnOffAuthenticator"), i18n));
         setManagePassword("");
         setConfirmOff(false);
         setReauthAction("disable");
@@ -118,9 +120,9 @@ export function TotpSettings({
       setBackupCodes(null);
       setConfirmOff(false);
       setManagePassword("");
-      setNotice("Authenticator app is off.");
+      setNotice(i18n.t("authenticatorOff"));
     } catch {
-      setError("Could not turn off the authenticator app.");
+      setError(i18n.t("couldNotTurnOffAuthenticator"));
       setManagePassword("");
       setConfirmOff(false);
       setReauthAction("disable");
@@ -141,7 +143,7 @@ export function TotpSettings({
     try {
       const result = await authClient.twoFactor.generateBackupCodes({ password: managePassword });
       if (result.error || !result.data?.backupCodes) {
-        setError(authErrorMessage(result.error, "Could not create new backup codes."));
+        setError(authErrorMessage(result.error, i18n.t("couldNotCreateBackupCodes"), i18n));
         setManagePassword("");
         setConfirmReplace(false);
         setReauthAction("replace");
@@ -152,7 +154,7 @@ export function TotpSettings({
       setManagePassword("");
       setNotice("");
     } catch {
-      setError("Could not create new backup codes.");
+      setError(i18n.t("couldNotCreateBackupCodes"));
       setManagePassword("");
       setConfirmReplace(false);
       setReauthAction("replace");
@@ -164,10 +166,10 @@ export function TotpSettings({
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      if (!setupOpen && !backupCodes) setNotice("Copied.");
+      if (!setupOpen && !backupCodes) setNotice(i18n.t("copied"));
       return true;
     } catch {
-      setError("Could not copy that value.");
+      setError(i18n.t("couldNotCopy"));
       return false;
     }
   }
@@ -181,9 +183,9 @@ export function TotpSettings({
     setError("");
     setNotice(
       leftUnsaved
-        ? "Authenticator app is on. Backup codes were not saved."
+        ? i18n.t("authenticatorOnCodesNotSaved")
         : started
-          ? "Setup canceled. Start again with your password if you still want an authenticator."
+          ? i18n.t("setupCanceled")
           : "",
     );
   }
@@ -192,8 +194,8 @@ export function TotpSettings({
     <section>
       <SecuritySectionHeader
         icon={<Smartphone size={18} />}
-        title="Authenticator app"
-        description={active ? "Enabled" : setupOpen || enrollment ? "Setting up" : "Not enabled"}
+        title={i18n.t("authenticatorApp")}
+        description={active ? i18n.t("enabled") : setupOpen || enrollment ? i18n.t("settingUp") : i18n.t("notEnabled")}
         beforeAction={active ? (
           <button
             className={`${styles.secondary} ${styles.cardAction}`}
@@ -208,7 +210,7 @@ export function TotpSettings({
               setNotice("");
             }}
           >
-            Backup codes
+            {i18n.t("backupCodes")}
           </button>
         ) : null}
         action={!hasPassword ? (
@@ -218,11 +220,11 @@ export function TotpSettings({
               data-variant="ghost"
               type="button"
               aria-disabled="true"
-              aria-label="Cannot set up authenticator"
+              aria-label={i18n.t("cannotSetUpAuthenticator")}
             >
-              Set up
+              {i18n.t("setUp")}
             </button>
-            <span className={styles.actionTooltipText} role="tooltip">Add a password first.</span>
+            <span className={styles.actionTooltipText} role="tooltip">{i18n.t("addPasswordFirst")}</span>
           </span>
         ) : !active && !setupOpen ? (
           <button
@@ -236,7 +238,7 @@ export function TotpSettings({
               setNotice("");
             }}
           >
-            Set up
+            {i18n.t("setUp")}
           </button>
         ) : active ? (
           <button
@@ -244,7 +246,7 @@ export function TotpSettings({
             data-variant="ghost"
             type="button"
             disabled={busy}
-            aria-label="Turn off authenticator"
+            aria-label={i18n.t("turnOffAuthenticator")}
             onClick={() => {
               setReauthAction("disable");
               setConfirmOff(false);
@@ -253,7 +255,7 @@ export function TotpSettings({
               setNotice("");
             }}
           >
-            Turn off
+            {i18n.t("turnOff")}
           </button>
         ) : null}
       />
@@ -296,8 +298,8 @@ export function TotpSettings({
           googleLinked={false}
           hasPasskey={false}
           message={reauthAction === "disable"
-            ? "Enter your password to turn off the authenticator."
-            : "Enter your password to replace backup codes."}
+            ? i18n.t("enterPasswordDisableAuthenticator")
+            : i18n.t("enterPasswordReplaceBackupCodes")}
           collectPassword
           verifyPasswordUrl={verifyPasswordUrl}
           returnTo={returnTo}
@@ -321,10 +323,10 @@ export function TotpSettings({
       ) : null}
       {confirmOff ? (
         <ConfirmDialog
-          title="Turn off authenticator?"
-          message="Sign-in will no longer ask for a code."
-          confirmLabel="Turn off"
-          cancelLabel="Keep"
+          title={i18n.t("turnOffAuthenticatorTitle")}
+          message={i18n.t("turnOffAuthenticatorMessage")}
+          confirmLabel={i18n.t("turnOff")}
+          cancelLabel={i18n.t("keep")}
           onConfirm={() => void disable()}
           onCancel={() => {
             setConfirmOff(false);
@@ -334,10 +336,10 @@ export function TotpSettings({
       ) : null}
       {confirmReplace ? (
         <ConfirmDialog
-          title="Replace backup codes?"
-          message="Current codes will stop working."
-          confirmLabel="Replace"
-          cancelLabel="Keep"
+          title={i18n.t("replaceBackupCodesTitle")}
+          message={i18n.t("replaceBackupCodesMessage")}
+          confirmLabel={i18n.t("replace")}
+          cancelLabel={i18n.t("keep")}
           onConfirm={() => void regenerate()}
           onCancel={() => {
             setConfirmReplace(false);

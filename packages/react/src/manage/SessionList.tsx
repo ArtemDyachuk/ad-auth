@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Apple, Monitor, Smartphone } from "lucide-react";
+import { Apple, LogOut, Monitor, Smartphone } from "lucide-react";
+import { useAdAuthI18n } from "../i18n/provider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { deviceLabel, isAppleDesktopUserAgent, isMobileUserAgent } from "./session-device";
 import styles from "./SessionList.module.css";
@@ -57,10 +58,12 @@ function placeLabel(session: SessionRow) {
   return flag ? `${flag} ${place}` : place;
 }
 
-function signedInLabel(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+function orderedSessions(sessions: SessionRow[], currentSessionId: string) {
+  return [...sessions].sort((left, right) => {
+    if (left.id === currentSessionId) return -1;
+    if (right.id === currentSessionId) return 1;
+    return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
+  });
 }
 
 export function SessionList({
@@ -76,6 +79,7 @@ export function SessionList({
   onRevokeSession: (id: string) => Promise<{ error?: boolean }>;
   onRevokeOtherSessions: () => Promise<{ error?: boolean }>;
 }) {
+  const i18n = useAdAuthI18n();
   const [sessions, setSessions] = useState(initialSessions);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
@@ -87,7 +91,7 @@ export function SessionList({
     setPending(null);
     const result = await onRevokeSession(id);
     if (result.error) {
-      setError("Could not sign out that session. Try again.");
+      setError(i18n.t("couldNotSignOutSession"));
       setBusyId("");
       return;
     }
@@ -101,7 +105,7 @@ export function SessionList({
     setPending(null);
     const result = await onRevokeOtherSessions();
     if (result.error) {
-      setError("Could not sign out other sessions. Try again.");
+      setError(i18n.t("couldNotSignOutOthers"));
       setBusyId("");
       return;
     }
@@ -109,15 +113,16 @@ export function SessionList({
     setBusyId("");
   }
 
-  const others = sessions.some((session) => session.id !== currentSessionId);
+  const visible = orderedSessions(sessions, currentSessionId);
+  const others = visible.some((session) => session.id !== currentSessionId);
 
   if (loadError) {
     return (
       <div className={styles.sessionsBody}>
-        <p className={styles.sessionError} role="alert">Could not load sessions.</p>
+        <p className={styles.sessionError} role="alert">{i18n.t("couldNotLoadSessions")}</p>
         <div className={styles.sessionRetryRow}>
           <button className={styles.sessionRetry} type="button" onClick={() => window.location.reload()}>
-            Try again
+            {i18n.t("tryAgain")}
           </button>
         </div>
       </div>
@@ -128,21 +133,23 @@ export function SessionList({
     <div className={styles.sessionsBody}>
       {error ? <p className={styles.sessionError} role="alert">{error}</p> : null}
       <ul className={styles.sessionList}>
-        {sessions.map((session) => {
+        {visible.map((session) => {
           const current = session.id === currentSessionId;
-          const signedIn = signedInLabel(session.createdAt);
+          const signedIn = i18n.formatDateTime(session.createdAt);
           const place = placeLabel(session);
+          const device = deviceLabel(session.userAgent, i18n);
+          const signOutLabel = i18n.t("signOutSession", { device });
           return (
             <li key={session.id}>
               <div className={styles.sessionMain}>
                 <DeviceIcon userAgent={session.userAgent} />
-                <div>
+                <div className={styles.sessionCopy}>
                   <div className={styles.sessionTitleRow}>
-                    <strong>{deviceLabel(session.userAgent)}</strong>
-                    {current ? <span className={styles.sessionCurrentBadge}>Current session</span> : null}
+                    <strong>{device}</strong>
+                    {current ? <span className={styles.sessionCurrentBadge}>{i18n.t("currentSession")}</span> : null}
                   </div>
                   {place ? <p className={styles.sessionPlace}>{place}</p> : null}
-                  {signedIn ? <p>Signed in {signedIn}</p> : null}
+                  {signedIn ? <p>{signedIn}</p> : null}
                 </div>
               </div>
               {current ? null : (
@@ -150,9 +157,11 @@ export function SessionList({
                   className={styles.sessionSignOut}
                   type="button"
                   disabled={Boolean(busyId)}
+                  aria-label={busyId === session.id ? i18n.t("signingOut") : signOutLabel}
+                  title={i18n.t("signOut")}
                   onClick={() => setPending(session.id)}
                 >
-                  {busyId === session.id ? "Signing out…" : "Sign out"}
+                  <LogOut size={16} aria-hidden />
                 </button>
               )}
             </li>
@@ -167,18 +176,16 @@ export function SessionList({
             disabled={Boolean(busyId)}
             onClick={() => setPending("others")}
           >
-            {busyId === "others" ? "Signing out…" : "Sign out all other sessions"}
+            {busyId === "others" ? i18n.t("signingOut") : i18n.t("signOutOtherSessions")}
           </button>
         </div>
       ) : null}
       {pending ? (
         <ConfirmDialog
-          title={pending === "others" ? "Sign out all other sessions?" : "Sign out this session?"}
-          message={pending === "others"
-            ? "Other browsers will need to sign in again."
-            : "That browser will need to sign in again."}
-          confirmLabel="Sign out"
-          cancelLabel="Keep"
+          title={pending === "others" ? i18n.t("signOutOthersTitle") : i18n.t("signOutThisSessionTitle")}
+          message={pending === "others" ? i18n.t("signOutOthersMessage") : i18n.t("signOutThisSessionMessage")}
+          confirmLabel={i18n.t("signOut")}
+          cancelLabel={i18n.t("keep")}
           onConfirm={() => {
             if (pending === "others") void revokeOthers();
             else void revoke(pending);
