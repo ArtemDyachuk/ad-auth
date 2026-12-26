@@ -20,6 +20,45 @@ function isTwoFactorChallenge(result: unknown) {
   );
 }
 
+function pendingSignInKey(userId: string) {
+  return `pending-signin-method:${userId}`;
+}
+
+type VerificationAdapter = {
+  createVerificationValue: (input: { identifier: string; value: string; expiresAt: Date }) => Promise<unknown>;
+  findVerificationValue: (identifier: string) => Promise<{ value: string } | null>;
+  deleteVerificationByIdentifier?: (identifier: string) => Promise<unknown>;
+};
+
+async function rememberPendingSignInMethod(runtime: AuthRuntime, userId: string, method: string | null) {
+  if (!runtime.created.auth || !userId || !method) return;
+  try {
+    const context = await runtime.created.auth.$context;
+    const adapter = context.internalAdapter as typeof context.internalAdapter & VerificationAdapter;
+    await adapter.createVerificationValue({
+      identifier: pendingSignInKey(userId),
+      value: method,
+      expiresAt: new Date(Date.now() + 10 * 60_000),
+    });
+  } catch {
+    console.error("Pending sign-in method could not be recorded.");
+  }
+}
+
+async function takePendingSignInMethod(runtime: AuthRuntime, userId: string) {
+  if (!runtime.created.auth || !userId) return null;
+  try {
+    const context = await runtime.created.auth.$context;
+    const adapter = context.internalAdapter as typeof context.internalAdapter & VerificationAdapter;
+    const pending = await adapter.findVerificationValue(pendingSignInKey(userId));
+    if (!pending?.value) return null;
+    await adapter.deleteVerificationByIdentifier?.(pendingSignInKey(userId));
+    return pending.value;
+  } catch {
+    return null;
+  }
+}
+
 async function recordLastSignIn(
   runtime: AuthRuntime,
   userId: string,
@@ -29,8 +68,9 @@ async function recordLastSignIn(
   if (!runtime.created.auth) return;
   try {
     const context = await runtime.created.auth.$context;
+    if (!completed) return;
     await context.internalAdapter.updateUser(userId, {
-      ...(completed ? { lastSignInAt: new Date() } : {}),
+      lastSignInAt: new Date(),
       ...(typeof method === "string" ? { lastSignInMethod: method } : {}),
     });
   } catch {
@@ -126,7 +166,7 @@ export function afterAuth(runtime: AuthRuntime) {
     if (config.totp && googleCallback) {
       const pending = ctx.context.newSession;
       if (pending?.user && "twoFactorEnabled" in pending.user && pending.user.twoFactorEnabled) {
-        await recordLastSignIn(runtime, pending.user.id, "google", false);
+        await rememberPendingSignInMethod(runtime, pending.user.id, "google");
         deleteSessionCookie(ctx, true);
         await ctx.context.internalAdapter.deleteSession(pending.session.token);
         ctx.context.setNewSession(null);
@@ -157,15 +197,14 @@ export function afterAuth(runtime: AuthRuntime) {
         ? ctx.body.email
         : "";
       const pendingUser = address ? await ctx.context.internalAdapter.findUserByEmail(address) : null;
-      const userId = pendingUser?.user.id ?? "";
-      if (userId) await recordLastSignIn(runtime, userId, method, false);
+      if (pendingUser?.user.id) await rememberPendingSignInMethod(runtime, pendingUser.user.id, method);
     }
     if (result && !isAPIError(result) && !isTwoFactorChallenge(result) && isCompletedSignInPath(ctx.path)) {
       const signedIn = ctx.context.newSession;
+      const pendingMethod = signedIn?.user?.id ? await takePendingSignInMethod(runtime, signedIn.user.id) : null;
       const method = signInMethodFromPath(ctx.path, ctx.params?.id)
-        ?? (typeof signedIn?.user === "object" && signedIn.user && "lastSignInMethod" in signedIn.user
-          ? signedIn.user.lastSignInMethod
-          : null);
+        ?? pendingMethod
+        ?? null;
       if (signedIn?.user?.id) {
         await recordLastSignIn(
           runtime,

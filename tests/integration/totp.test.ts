@@ -152,6 +152,7 @@ test("enroll TOTP and challenge the next password sign-in", async () => {
   assert.equal(await (await call("get-session", undefined, pending)).json(), null);
   const afterChallenge = db.user.find((row) => row.email === email);
   assert.equal(String(afterChallenge?.lastSignInAt ?? ""), String(beforeChallenge.lastSignInAt));
+  assert.equal(afterChallenge?.lastSignInMethod ?? null, beforeChallenge.lastSignInMethod ?? null);
 
   const verified = await call("two-factor/verify-totp", { code: totp(enrolled.secret) }, pending);
   assert.equal(verified.status, 200);

@@ -178,6 +178,21 @@ test("admin handler stays closed until enabled and never returns credentials", a
   assert.equal(revoke.status, 200);
   assert.equal(await db.collection("session").countDocuments(), 0);
 
+  const limited = createAdminAuthHandler({
+    getAuth: () => auth,
+    getDb: () => db,
+    tokens: () => [token],
+    enabled: () => true,
+    origin: () => origin,
+  });
+  let lastStatus = 200;
+  for (let index = 0; index < 61; index += 1) {
+    lastStatus = (await limited(new Request(`${origin}/api/admin/v1/auth/overview`, {
+      headers: { authorization: `Bearer ${token}` },
+    }))).status;
+  }
+  assert.equal(lastStatus, 429);
+
   await db.dropDatabase();
   await client.close();
 });

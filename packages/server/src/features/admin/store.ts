@@ -22,6 +22,20 @@ const USER_PROJECTION = {
 
 const SIGN_IN_METHODS = new Set<AdminSignInMethod>(["password", "google", "apple", "passkey"]);
 
+const overviewIndexes = new WeakMap<Db, Promise<void>>();
+
+async function ensureOverviewIndexes(db: Db) {
+  let ready = overviewIndexes.get(db);
+  if (!ready) {
+    ready = Promise.all([
+      db.collection("user").createIndex({ createdAt: -1 }, { name: "user_createdAt_idx" }),
+      db.collection("session").createIndex({ userId: 1 }, { name: "session_userId_idx" }),
+    ]).then(() => undefined);
+    overviewIndexes.set(db, ready);
+  }
+  await ready;
+}
+
 function startOfUtcDay(now: Date) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
@@ -153,6 +167,7 @@ async function hydrateUsers(db: Db, users: Record<string, unknown>[]): Promise<A
 }
 
 export async function getAdminAuthOverview(db: Db, now = new Date()): Promise<AdminAuthOverview> {
+  await ensureOverviewIndexes(db);
   const users = db.collection("user");
   const today = startOfUtcDay(now);
   const week = startOfUtcWeek(now);

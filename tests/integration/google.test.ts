@@ -264,6 +264,7 @@ test("Google callback challenges TOTP before creating a session", async () => {
     const pending = cookieJar(callback);
     assert.equal(await (await call("get-session", undefined, pending)).json(), null);
     assert.equal(pending.includes("two_factor="), true);
+    assert.equal(db.user.find((row) => row.email === email)?.lastSignInMethod, "password");
 
     const verified = await call("two-factor/verify-totp", { code: totp(parseTotpUri(setup.totpURI).secret) }, pending);
     assert.equal(verified.status, 200);

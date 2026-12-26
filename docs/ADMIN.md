@@ -39,6 +39,8 @@ Linked methods and the most recently used sign-in method are separate fields. La
 
 Password reset and verification resend reuse the existing Better Auth mail flows, generic responses, and rate limits.
 
+Administrative requests are limited to 60 per minute per service credential. Password-reset and verification resend are limited to 5 per minute per target user. The limiter stores hashed counters in the application MongoDB database with a TTL index, which is suitable for Vercel serverless deployments.
+
 ## Release
 
-Publish `@ad-auth/core`, `@ad-auth/email`, `@ad-auth/server`, `@ad-auth/react`, and `@ad-auth/nextjs` together as `0.1.20` after `npm run check`. Do not publish from an unreviewed tree.
+Publish `@ad-auth/core`, `@ad-auth/email`, `@ad-auth/server`, `@ad-auth/react`, and `@ad-auth/nextjs` together as `0.1.21` after `npm run check`. Do not publish from an unreviewed tree.

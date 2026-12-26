@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import type { Db } from "mongodb";
 import type { Auth } from "../../create-auth.ts";
 import { adminTokenMatches, bearerToken, parseAdminTokens } from "./credentials.ts";
+import { adminRateLimitKey, consumeAdminRateLimit } from "./rate-limit.ts";
 import {
   findAdminUserEmail,
   getAdminAuthOverview,
@@ -11,11 +11,8 @@ import {
 } from "./store.ts";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 60;
-
-type RateBucket = { count: number; resetAt: number };
-const rateBuckets = new Map<string, RateBucket>();
+const MAX_MAIL_ACTIONS = 5;
 
 export type AdminAuthHandlerOptions = {
   getAuth: () => Auth;
@@ -32,20 +29,13 @@ function json(body: unknown, status = 200) {
 
 function requestIsSecure(request: Request) {
   const url = new URL(request.url);
-  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return true;
-  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  return url.protocol === "https:" || forwarded === "https";
+  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  if (local && process.env.NODE_ENV !== "production" && !process.env.VERCEL) return true;
+  return url.protocol === "https:";
 }
 
-function rateLimit(key: string) {
-  const now = Date.now();
-  const current = rateBuckets.get(key);
-  if (!current || current.resetAt <= now) {
-    rateBuckets.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return true;
-  }
-  current.count += 1;
-  return current.count <= MAX_REQUESTS;
+function validUserId(value: string) {
+  return /^[A-Za-z0-9_-]{1,128}$/.test(value);
 }
 
 function parsePage(url: URL) {
@@ -85,16 +75,16 @@ export function createAdminAuthHandler(options: AdminAuthHandlerOptions) {
 
     const provided = bearerToken(request.headers.get("authorization"));
     if (!adminTokenMatches(provided, tokens)) return json({ error: "Unauthorized" }, 401);
-    if (!rateLimit(createHash("sha256").update(provided).digest("hex"))) {
+
+    const path = routePath(request);
+    const method = request.method.toUpperCase();
+    const db = await options.getDb();
+    if (!await consumeAdminRateLimit(db, adminRateLimitKey(provided), MAX_REQUESTS)) {
       return Response.json({ error: "Too many requests" }, {
         status: 429,
         headers: { ...NO_STORE, "Retry-After": "60" },
       });
     }
-
-    const path = routePath(request);
-    const method = request.method.toUpperCase();
-    const db = await options.getDb();
 
     try {
       if (method === "GET" && path === "/overview") {
@@ -110,6 +100,7 @@ export function createAdminAuthHandler(options: AdminAuthHandlerOptions) {
       const userMatch = /^\/users\/([^/]+)(?:\/(revoke-sessions|password-reset|resend-verification))?$/.exec(path);
       if (!userMatch) return json({ error: "Not found" }, 404);
       const userId = decodeURIComponent(userMatch[1] ?? "");
+      if (!validUserId(userId)) return json({ error: "Not found" }, 404);
       const action = userMatch[2];
 
       if (method === "GET" && !action) {
@@ -127,11 +118,18 @@ export function createAdminAuthHandler(options: AdminAuthHandlerOptions) {
         return json({ ok: true });
       }
 
-      const origin = options.origin?.() ?? new URL(request.url).origin;
+      const origin = options.origin?.();
+      if (!origin) return json({ error: "Admin API is not configured" }, 503);
       const api = await readAuthApi(options.getAuth());
 
       if (action === "password-reset") {
         if (!user.email) return json({ error: "Not found" }, 404);
+        if (!await consumeAdminRateLimit(db, adminRateLimitKey(provided, `password-reset:${userId}`), MAX_MAIL_ACTIONS)) {
+          return Response.json({ error: "Too many requests" }, {
+            status: 429,
+            headers: { ...NO_STORE, "Retry-After": "60" },
+          });
+        }
         await api.requestPasswordReset({
           headers: new Headers({ origin }),
           body: { email: user.email, redirectTo: `${origin}/reset-password` },
@@ -142,6 +140,12 @@ export function createAdminAuthHandler(options: AdminAuthHandlerOptions) {
 
       if (action === "resend-verification") {
         if (user.emailVerified) return json({ error: "Email is already verified" }, 409);
+        if (!await consumeAdminRateLimit(db, adminRateLimitKey(provided, `resend-verification:${userId}`), MAX_MAIL_ACTIONS)) {
+          return Response.json({ error: "Too many requests" }, {
+            status: 429,
+            headers: { ...NO_STORE, "Retry-After": "60" },
+          });
+        }
         await api.sendVerificationEmail({
           headers: new Headers({ origin }),
           body: { email: user.email, callbackURL: `${origin}/` },
