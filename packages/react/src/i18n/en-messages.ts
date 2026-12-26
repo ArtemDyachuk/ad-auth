@@ -3,7 +3,7 @@ export const adAuthEnMessages = {
   signInMethodsHelp: "Extra methods are a backup. If you lose one, you can still sign in with another.",
   aboutSignInMethods: "About sign-in methods",
   twoFactor: "Two-factor authentication",
-  twoFactorHelp: "Ask for a code from your authenticator app when you sign in.",
+  twoFactorHelp: "Ask for a code from Google Authenticator, Microsoft Authenticator, or a similar app when you sign in.",
   aboutTwoFactor: "About two-factor authentication",
   activeSessions: "Active sessions",
   password: "Password",

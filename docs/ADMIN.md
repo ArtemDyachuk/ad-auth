@@ -43,4 +43,4 @@ Administrative requests are limited to 60 per minute per service credential. Pas
 
 ## Release
 
-Publish `@ad-auth/core`, `@ad-auth/email`, `@ad-auth/server`, `@ad-auth/react`, and `@ad-auth/nextjs` together as `0.1.22` after `npm run check`. Do not publish from an unreviewed tree.
+Publish `@ad-auth/core`, `@ad-auth/email`, `@ad-auth/server`, `@ad-auth/react`, and `@ad-auth/nextjs` together as `0.1.23` after `npm run check`. Do not publish from an unreviewed tree.
