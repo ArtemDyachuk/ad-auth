@@ -8,10 +8,10 @@
     "start": "next start"
   },
   "dependencies": {
-    "@ad-auth/email": "0.1.19",
-    "@ad-auth/nextjs": "0.1.19",
-    "@ad-auth/react": "0.1.19",
-    "@ad-auth/server": "0.1.19",
+    "@ad-auth/email": "0.1.20",
+    "@ad-auth/nextjs": "0.1.20",
+    "@ad-auth/react": "0.1.20",
+    "@ad-auth/server": "0.1.20",
     "next": "16.5.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

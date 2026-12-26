@@ -76,6 +76,10 @@ export function createAuth(
         }
       : undefined,
     user: {
+      additionalFields: {
+        lastSignInAt: { type: "date", required: false, input: false },
+        lastSignInMethod: { type: "string", required: false, input: false },
+      },
       changeEmail: { enabled: email?.changeEmail ?? false },
       deleteUser: {
         enabled: config.deleteAccount ?? false,

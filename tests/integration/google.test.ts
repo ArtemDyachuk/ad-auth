@@ -268,9 +268,10 @@ test("Google callback challenges TOTP before creating a session", async () => {
     const verified = await call("two-factor/verify-totp", { code: totp(parseTotpUri(setup.totpURI).secret) }, pending);
     assert.equal(verified.status, 200);
     const sessionCookie = cookieJar(verified, pending);
-    assert.equal(
-      (await (await call("get-session", undefined, sessionCookie)).json() as { user: { email: string } }).user.email,
-      email,
-    );
+    const session = await (await call("get-session", undefined, sessionCookie)).json() as {
+      user: { email: string; lastSignInMethod?: string | null };
+    };
+    assert.equal(session.user.email, email);
+    assert.equal(session.user.lastSignInMethod, "google");
   });
 });

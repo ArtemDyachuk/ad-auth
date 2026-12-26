@@ -7,3 +7,5 @@
 - `@ad-auth/react` provides optional client components and a same-origin client. Browser redirects stay on same-origin paths. `SecurityManage`, `EmailManage`, and `DeleteAccountManage` are the shared account-management UI. Apps still own page chrome, tabs, session listing, password verification, password add, and account deletion routes.
 
 The playground is the reference consumer, including the shared `SecurityManage` page at `/account/security`. Each product deploys its own backend and owns business permissions.
+
+Optional authentication administration lives in `@ad-auth/server` under `features/admin`. Consumers mount it explicitly with a server-side service credential. See [administration](ADMIN.md).

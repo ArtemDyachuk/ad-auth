@@ -60,4 +60,4 @@ const auth = createAuth({
 
 Give each app its own secret and origin. Optional methods stay off until enabled: email, Google, TOTP, and passkeys. Keep allowlists, account cleanup, and business authorization in the consuming app.
 
-See [architecture](docs/ARCHITECTURE.md), [integration](docs/INTEGRATION.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md). Packages are published on npm under `@ad-auth`.
+See [architecture](docs/ARCHITECTURE.md), [integration](docs/INTEGRATION.md), [administration](docs/ADMIN.md), [security](SECURITY.md), and the [roadmap](docs/ROADMAP.md). Packages are published on npm under `@ad-auth`.

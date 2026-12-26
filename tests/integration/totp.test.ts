@@ -132,12 +132,14 @@ test("parseTotpUri reads issuer, account, and secret", () => {
 });
 
 test("enroll TOTP and challenge the next password sign-in", async () => {
-  const { call } = fixture();
+  const { call, db } = fixture();
   let cookie = await registerAndSignIn(call);
   const enrolled = await enroll(call, cookie);
   cookie = enrolled.cookie;
   const sessionAfter = await call("get-session", undefined, cookie);
   assert.equal((await sessionAfter.json() as { user: { twoFactorEnabled?: boolean } }).user.twoFactorEnabled, true);
+  const beforeChallenge = db.user.find((row) => row.email === email);
+  assert.ok(beforeChallenge?.lastSignInAt);
 
   assert.equal((await call("sign-out", {}, cookie)).status, 200);
   const challenged = await call("sign-in/email", { email, password });
@@ -148,12 +150,20 @@ test("enroll TOTP and challenge the next password sign-in", async () => {
   assert.equal(challengeBody.token, undefined);
   const pending = cookieJar(challenged);
   assert.equal(await (await call("get-session", undefined, pending)).json(), null);
+  const afterChallenge = db.user.find((row) => row.email === email);
+  assert.equal(String(afterChallenge?.lastSignInAt ?? ""), String(beforeChallenge.lastSignInAt));
 
   const verified = await call("two-factor/verify-totp", { code: totp(enrolled.secret) }, pending);
   assert.equal(verified.status, 200);
   assert.equal((await verified.json() as { token?: string }).token, undefined);
   cookie = cookieJar(verified, pending);
-  assert.equal((await (await call("get-session", undefined, cookie)).json() as { user: { email: string } }).user.email, email);
+  const session = await (await call("get-session", undefined, cookie)).json() as {
+    user: { email: string; lastSignInAt?: string | Date | null; lastSignInMethod?: string | null };
+  };
+  assert.equal(session.user.email, email);
+  assert.equal(session.user.lastSignInMethod, "password");
+  assert.ok(session.user.lastSignInAt);
+  assert.notEqual(String(session.user.lastSignInAt), String(beforeChallenge.lastSignInAt));
 });
 
 test("backup codes sign in once", async () => {

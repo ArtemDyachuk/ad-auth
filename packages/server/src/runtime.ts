@@ -14,7 +14,7 @@ export type CreatedAuth = {
       deleteMany: (input: { model: string; where: { field: string; value: string }[] }) => Promise<unknown>;
     };
     internalAdapter: {
-      updateUser: (id: string, data: { twoFactorEnabled: boolean }) => Promise<unknown>;
+      updateUser: (id: string, data: Record<string, unknown>) => Promise<unknown>;
     };
   }>;
 };

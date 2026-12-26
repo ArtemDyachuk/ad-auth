@@ -135,6 +135,59 @@ export function validateConfig(config: AuthConfig) {
   return url;
 }
 
+export const ADMIN_API_VERSION = "v1";
+
+export type AdminSignInMethod = "password" | "google" | "apple" | "passkey";
+
+export type AdminAuthMethod = {
+  id: "password" | "google" | "apple" | "passkey" | "totp";
+  linked: boolean;
+  count?: number;
+};
+
+export type AdminUserSummary = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  emailVerified: boolean;
+  methods: AdminAuthMethod[];
+  lastSignInAt: string | null;
+  lastSignInMethod: AdminSignInMethod | null;
+  activeSessionCount: number;
+};
+
+export type AdminUserDetail = AdminUserSummary & {
+  twoFactorEnabled: boolean;
+  passkeyCount: number;
+  hasPassword: boolean;
+};
+
+export type AdminRegistrationPoint = {
+  date: string;
+  count: number;
+};
+
+export type AdminAuthOverview = {
+  totalUsers: number;
+  registrationsToday: number;
+  registrationsThisWeek: number;
+  registrationsThisMonth: number;
+  history: AdminRegistrationPoint[];
+  recentUsers: AdminUserSummary[];
+};
+
+export type AdminUsersPage = {
+  users: AdminUserSummary[];
+  page: number;
+  pageSize: number;
+  total: number;
+};
+
+export type AdminActionResult = {
+  ok: true;
+};
+
 export type TotpSetup = {
   uri: string;
   secret: string;

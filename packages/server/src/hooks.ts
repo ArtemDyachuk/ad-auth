@@ -5,9 +5,37 @@ import { generateRandomString } from "better-auth/crypto";
 import { assertName, assertPassword, assertSignUpAllowed, remainingSignInMethods } from "./guards.ts";
 import type { AuthRuntime } from "./runtime.ts";
 import { rejectUnreadableTwoFactor } from "./two-factor-recovery.ts";
+import { isCompletedSignInPath, signInMethodFromPath } from "./features/admin/sign-in.ts";
 
 function withoutToken(value: object) {
   return { ...value, token: undefined };
+}
+
+function isTwoFactorChallenge(result: unknown) {
+  return Boolean(
+    result
+    && typeof result === "object"
+    && "twoFactorRedirect" in result
+    && (result as { twoFactorRedirect?: unknown }).twoFactorRedirect,
+  );
+}
+
+async function recordLastSignIn(
+  runtime: AuthRuntime,
+  userId: string,
+  method: string | null,
+  completed: boolean,
+) {
+  if (!runtime.created.auth) return;
+  try {
+    const context = await runtime.created.auth.$context;
+    await context.internalAdapter.updateUser(userId, {
+      ...(completed ? { lastSignInAt: new Date() } : {}),
+      ...(typeof method === "string" ? { lastSignInMethod: method } : {}),
+    });
+  } catch {
+    console.error("Last sign-in could not be recorded.");
+  }
 }
 
 export function beforeAuth(runtime: AuthRuntime) {
@@ -98,6 +126,7 @@ export function afterAuth(runtime: AuthRuntime) {
     if (config.totp && googleCallback) {
       const pending = ctx.context.newSession;
       if (pending?.user && "twoFactorEnabled" in pending.user && pending.user.twoFactorEnabled) {
+        await recordLastSignIn(runtime, pending.user.id, "google", false);
         deleteSessionCookie(ctx, true);
         await ctx.context.internalAdapter.deleteSession(pending.session.token);
         ctx.context.setNewSession(null);
@@ -121,8 +150,32 @@ export function afterAuth(runtime: AuthRuntime) {
         throw ctx.redirect(new URL(twoFactorPath, origin).href);
       }
     }
-    if (!email?.notifications && !redactTokens) return;
     const result = ctx.context.returned;
+    if (result && !isAPIError(result) && isTwoFactorChallenge(result) && isCompletedSignInPath(ctx.path)) {
+      const method = signInMethodFromPath(ctx.path, ctx.params?.id);
+      const address = ctx.body && typeof ctx.body === "object" && "email" in ctx.body && typeof ctx.body.email === "string"
+        ? ctx.body.email
+        : "";
+      const pendingUser = address ? await ctx.context.internalAdapter.findUserByEmail(address) : null;
+      const userId = pendingUser?.user.id ?? "";
+      if (userId) await recordLastSignIn(runtime, userId, method, false);
+    }
+    if (result && !isAPIError(result) && !isTwoFactorChallenge(result) && isCompletedSignInPath(ctx.path)) {
+      const signedIn = ctx.context.newSession;
+      const method = signInMethodFromPath(ctx.path, ctx.params?.id)
+        ?? (typeof signedIn?.user === "object" && signedIn.user && "lastSignInMethod" in signedIn.user
+          ? signedIn.user.lastSignInMethod
+          : null);
+      if (signedIn?.user?.id) {
+        await recordLastSignIn(
+          runtime,
+          signedIn.user.id,
+          typeof method === "string" ? method : null,
+          true,
+        );
+      }
+    }
+    if (!email?.notifications && !redactTokens) return;
     if (!result || isAPIError(result)) return;
     const user = ctx.context.session?.user;
     if (email?.notifications && ctx.path === "/change-password" && user) {

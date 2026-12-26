@@ -5,7 +5,7 @@ Each consuming app owns its users, database, origin, secret, allowlist, and auth
 ## Install
 
 ```sh
-npm install --save-exact @ad-auth/server@0.1.19 @ad-auth/nextjs@0.1.19 @ad-auth/react@0.1.19 @ad-auth/email@0.1.19
+npm install --save-exact @ad-auth/server@0.1.20 @ad-auth/nextjs@0.1.20 @ad-auth/react@0.1.20 @ad-auth/email@0.1.20
 ```
 
 Use Node 24 and Next.js 16.2 or later. The packages ship TypeScript source, so transpile `@ad-auth/*` and copy the playground [`transpilePackages`](../apps/playground/next.config.mjs) list. Set `moduleResolution` to `"bundler"`, with `allowImportingTsExtensions` and `noEmit`.
